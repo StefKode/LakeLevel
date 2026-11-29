@@ -1,0 +1,36 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace LakeLevel.Aquisition;
+
+class WaterParser
+{
+    public static bool Parse(string page, out float level)
+    {
+        level = default;
+
+        if (page.Length > 20000)
+        {
+            Console.WriteLine("page too large");
+            return false;
+        }
+        
+        // Uhr: <b>403,65</b> m NN
+        Match match = Regex.Match(page, @"Uhr:\s*<b>\s*(\d+,\d+)\s*</b>\s*m\s*NN");
+        bool convert_success;
+
+        if (match.Success)
+        {
+            // index 1 matched ()
+            string substring = match.Groups[1].Value;
+            convert_success = float.TryParse(substring,
+                NumberStyles.Float,
+                CultureInfo.GetCultureInfo("de-DE"),
+                out level);
+
+            return convert_success;
+        }
+
+        return false;
+    }
+}
