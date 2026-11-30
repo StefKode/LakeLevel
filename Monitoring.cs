@@ -1,11 +1,28 @@
 using Microsoft.Extensions.Hosting;
+using LakeLevel.Aquisition;
 namespace LakeLevel;
 
-public class MonitoringService : BackgroundService
+class MonitoringService(WaterLevel waterLevel,
+                        WaterParser waterParser,
+                        WebReader webReader) : BackgroundService
 {
+    private readonly WaterLevel waterlevel = waterLevel;
+    private readonly WaterParser waterParser = waterParser;
+    private readonly WebReader webReader = webReader;
+
     // Implementation
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        throw new NotImplementedException();
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            string page = await webReader.Get();
+            float level = default;
+            
+            if (waterParser.Parse(page, out float level_nn)) {
+                level = waterLevel.GetLevel(level_nn);
+            }
+            Console.WriteLine(level);
+            break;
+        }
     }
 }

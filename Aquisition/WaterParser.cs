@@ -5,13 +5,13 @@ namespace LakeLevel.Aquisition;
 
 class WaterParser
 {
-    public static bool Parse(string page, out float level)
+    public bool Parse(string page, out float level)
     {
         level = default;
 
         if (page.Length > 20000)
         {
-            Console.WriteLine("page too large");
+            Console.WriteLine($"page too large: {page.Length}");
             return false;
         }
         
