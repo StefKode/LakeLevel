@@ -1,0 +1,11 @@
+# LakeLevel
+
+## Purpose
+
+Monitor the water level on the great Brombach lake. Store them in a database for long term analysis and trends.
+
+## Actual Purpose
+
+I am learning .NET with C# ☺️. Be patient, ok? 
+
+For this project I have disabled any AI completion in vscode! I use copilot and ChatGPT explain me the concepts, I look at examples and write everything "by hand" like in the old days - The only way to learn ;-) 
