@@ -1,7 +1,7 @@
 
 namespace LakeLevel.Aquisition;
 
-class WaterLevel
+public class WaterLevel
 {
     private const float BaseLevel = 378.0f;
 
