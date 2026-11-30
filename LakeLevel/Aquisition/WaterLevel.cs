@@ -1,9 +1,11 @@
+using Microsoft.Extensions.Options;
+using LakeLevel.Support;
 
 namespace LakeLevel.Aquisition;
 
-public class WaterLevel
+public class WaterLevel(IOptions<WaterLevelSource> options)
 {
-    private const float BaseLevel = 378.0f;
+    private readonly float BaseLevel = options.Value.BaseLevel_NN;
 
     public float GetLevel(float level_over_nn)
     {

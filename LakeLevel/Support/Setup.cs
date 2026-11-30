@@ -13,4 +13,5 @@ public class PushoverSettings
 public class WaterLevelSource
 {
     public required string Url {get;set;} = "";
+    public required float BaseLevel_NN {get;set;} = default;
 }
