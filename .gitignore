@@ -1,8 +1,8 @@
 # .NET build and test output
 bin/
 obj/
-TestResults/
-coverage/
+_testResults/
+_coverage/
 
 # IDE and user-specific files
 .vs/

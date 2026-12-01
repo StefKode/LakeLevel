@@ -40,7 +40,7 @@
     {
       "label": "Coverage: Run Tests",
       "type": "shell",
-      "command": "dotnet test --collect:\"XPlat Code Coverage\" --results-directory TestResults",
+      "command": "dotnet test --collect:\"XPlat Code Coverage\" --results-directory tests/_testResults",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -49,7 +49,7 @@
     {
       "label": "Coverage: Generate HTML",
       "type": "shell",
-      "command": "dotnet tool restore && dotnet tool run reportgenerator \"-reports:TestResults/**/coverage.cobertura.xml\" \"-targetdir:coverage\" \"-reporttypes:Html\"",
+      "command": "dotnet tool restore && dotnet tool run reportgenerator \"-reports:tests/_testResults/**/coverage.cobertura.xml\" \"-targetdir:tests/_coverage\" \"-reporttypes:Html\"",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -59,7 +59,7 @@
       "label": "Coverage: Open Report",
       "type": "process",
       "command": "code",
-      "args": ["--reuse-window", "${workspaceFolder}/coverage/index.html"],
+      "args": ["--reuse-window", "${workspaceFolder}/tests/_coverage/index.html"],
       "options": {
         "cwd": "${workspaceFolder}"
       },
