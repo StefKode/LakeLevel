@@ -1,4 +1,4 @@
 <Solution>
-  <Project Path="LakeLevel.Tests/LakeLevel.Tests.csproj" />
-  <Project Path="LakeLevel/LakeLevel.csproj" />
+  <Project Path="tests/LakeLevel.Tests/LakeLevel.Tests.csproj" />
+  <Project Path="src/LakeLevel/LakeLevel.csproj" />
 </Solution>

@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\LakeLevel\LakeLevel.csproj" />
+    <ProjectReference Include="..\..\src\LakeLevel\LakeLevel.csproj" />
   </ItemGroup>
 
 </Project>

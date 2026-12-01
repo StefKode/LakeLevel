@@ -19,7 +19,7 @@ class MonitoringService(WaterLevel waterLevel,
             float level = default;
             
             if (waterParser.Parse(page, out float level_nn)) {
-                level = waterLevel.GetLevel(level_nn);
+                level = waterlevel.GetLevel(level_nn);
             }
             Console.WriteLine(level);
             break;

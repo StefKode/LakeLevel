@@ -1,26 +1,83 @@
-
 {
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Run C# Script",
-      "type": "shell",
+      "label": "Build: Debug",
+      "type": "process",
       "command": "dotnet",
-      "args": [
-        "run"
-      ],
-      "options": {
-        "cwd": "${fileDirname}"
-      },
-      "problemMatcher": [],
+      "args": ["build", "--configuration", "Debug"],
       "group": {
         "kind": "build",
         "isDefault": true
       },
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": true
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Build: Release",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "--configuration", "Release"],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Build: Clean",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["clean"],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Coverage: Clean",
+      "type": "shell",
+      "command": "rm -rf TestResults coverage",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Coverage: Run Tests",
+      "type": "shell",
+      "command": "dotnet test --collect:\"XPlat Code Coverage\" --results-directory TestResults",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Coverage: Generate HTML",
+      "type": "shell",
+      "command": "dotnet tool restore && dotnet tool run reportgenerator \"-reports:TestResults/**/coverage.cobertura.xml\" \"-targetdir:coverage\" \"-reporttypes:Html\"",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Coverage: Open Report",
+      "type": "process",
+      "command": "code",
+      "args": ["--reuse-window", "${workspaceFolder}/coverage/index.html"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Coverage: Full Workflow",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Coverage: Clean",
+        "Coverage: Run Tests",
+        "Coverage: Generate HTML",
+        "Coverage: Open Report"
+      ],
+      "problemMatcher": [],
+      "group": {
+        "kind": "test",
+        "isDefault": true
       }
     }
   ]

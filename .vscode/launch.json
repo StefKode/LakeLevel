@@ -1,16 +1,31 @@
 {
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Run Current C# File",
-      "type": "node",
-      "request": "launch",
-      "runtimeExecutable": "dotnet",
-      "runtimeArgs": [
-        "run"
-      ],
-      "console": "integratedTerminal",
-      "cwd": "${fileDirname}"
-    }
-  ]
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "LakeLevel: Debug",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/LakeLevel/bin/Debug/net11.0/LakeLevel.dll",
+            "cwd": "${workspaceFolder}/src/LakeLevel",
+            "console": "integratedTerminal",
+            "preLaunchTask": "Build: Debug"
+        },
+        {
+            "name": "LakeLevel: Release",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/LakeLevel/bin/Release/net11.0/LakeLevel.dll",
+            "cwd": "${workspaceFolder}/src/LakeLevel",
+            "console": "integratedTerminal",
+            "preLaunchTask": "Build: Release"
+        },
+        {
+            "name": "LakeLevel: Test and Coverage",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "echo 'Coverage workflow completed.'",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Coverage: Full Workflow"
+        }
+    ]
 }

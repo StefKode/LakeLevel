@@ -30,6 +30,7 @@ public class UnitTests
    [InlineData("NO-NUMBER",      false, "wrong data")]
    public void WaterParser_Parse_CanCannot(string description, bool result, string test_str)
    { 
+        Console.WriteLine(description);
         var waterLevelParser = new WaterParser();
         Assert.True(result == waterLevelParser.Parse(test_str, out float ignore_val));
    } 
