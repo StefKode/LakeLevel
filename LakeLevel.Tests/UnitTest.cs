@@ -20,9 +20,17 @@ public class UnitTests
         Assert.True(MathF.Abs(difference) < 0.01f);
     }
 
-   [Fact]
-   public void WaterParser_Parse()
+   [Theory]
+   [InlineData("EMPTY STRING",   false, "")]
+   [InlineData("NON-DECIMAL",    false, "1")]
+   [InlineData("NON-DECIMAL",    false, "1.0")]
+   [InlineData("1-DIGIT",        true,"Uhr: <b> 4,1 </b> m NN")]
+   [InlineData("3-DIGIT",        true,"Uhr: <b> 400,1 </b> m NN")]
+   [InlineData("DOUBLE-DECIMAL", true,"Uhr: <b> 400,01 </b> m NN")]
+   [InlineData("NO-NUMBER",      false, "wrong data")]
+   public void WaterParser_Parse_CanCannot(string description, bool result, string test_str)
    { 
         var waterLevelParser = new WaterParser();
+        Assert.True(result == waterLevelParser.Parse(test_str, out float ignore_val));
    } 
 }
