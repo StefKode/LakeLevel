@@ -3,7 +3,7 @@ using LakeLevel.Support;
 
 namespace LakeLevel.Aquisition;
 
-public class WaterLevel(IOptions<WaterLevelSource> options)
+class WaterLevel(IOptions<WaterLevelSource> options)
 {
     private readonly float BaseLevel = options.Value.BaseLevel_NN;
 

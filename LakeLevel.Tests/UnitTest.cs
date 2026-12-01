@@ -7,7 +7,7 @@ namespace LakeLevel.Tests;
 public class UnitTests
 {
     [Fact]
-    public void GetLevel_SubtractsBaseAndRoundsToOneDecimal()
+    public void WaterLevelSource_GetLevel()
     {
         var options = Options.Create(new WaterLevelSource
         {
@@ -20,4 +20,9 @@ public class UnitTests
         Assert.True(MathF.Abs(difference) < 0.01f);
     }
 
+   [Fact]
+   public void WaterParser_Parse()
+   { 
+        var waterLevelParser = new WaterParser();
+   } 
 }
