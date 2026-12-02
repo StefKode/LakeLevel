@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Options;
 using LakeLevel.Aquisition;
 using LakeLevel.Support;
+using System.Net.Http;
 
 namespace LakeLevel.Tests;
 
@@ -34,4 +35,30 @@ public class UnitTests
         var waterLevelParser = new WaterParser();
         Assert.True(result == waterLevelParser.Parse(test_str, out float ignore_val));
    } 
+
+   [Theory]
+   [InlineData("OK SIZE",     20000, true)]
+   [InlineData("TOO BIG",     20001, false)]
+   [InlineData("WAY TOO BIG", 40000, false)]
+    public void WaterParser_Parse_TooBig(string description, int testSize, bool expectOK)
+   { 
+        Console.WriteLine(description);
+        var waterLevelParser = new WaterParser();
+        string makeItParse = new("Uhr: <b> 4,1 </b> m NN");
+
+        // add a reading to the string to make the parsing pass - here the only concern is length
+        string Page = new string('A', testSize - makeItParse.Length) + makeItParse;
+        Assert.True(expectOK == waterLevelParser.Parse(Page, out float ignore_val));
+   } 
+
+   [Fact]
+   public async Task Web_WebReader_simple()
+   { 
+        var options = Options.Create(new WaterLevelSource { Url = "dumy-url", BaseLevel_NN = 0.0f});
+
+        var httpMock = new HttpMock { TestData = "This is test data" };
+        var webReader = new WebReader(options, httpMock);
+
+        Assert.Equal(httpMock.TestData, await webReader.Get());
+   }
 }

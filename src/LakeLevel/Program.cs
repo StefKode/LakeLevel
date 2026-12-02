@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
 
 using LakeLevel;
 using LakeLevel.Aquisition;
@@ -21,7 +22,10 @@ builder.Services.AddSingleton<WaterLevel>();
 builder.Services.AddSingleton<WaterParser>();
 builder.Services.AddSingleton<WebReader>();
 builder.Services.AddSingleton<Pushover>();
-builder.Services.AddSingleton<Notification>();
+
+// register classes which will be mocked in unit test
+builder.Services.AddSingleton<HttpClient>();
+builder.Services.AddSingleton<IHttpClient, HttpClientAdapter>();
 
 // Application execution
 builder.Services.AddHostedService<MonitoringService>();
