@@ -1,9 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-
+using System.Diagnostics.CodeAnalysis;
 
 namespace LakeLevel.Support;
 
+[ExcludeFromCodeCoverage]
 public class PushoverSettings
 {
     public required string UserKey {get;set;} = "";

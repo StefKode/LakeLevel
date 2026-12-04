@@ -1,8 +1,11 @@
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
 using LakeLevel.Aquisition;
 namespace LakeLevel;
 
-class MonitoringService(WaterLevel waterLevel,
+class MonitoringService(ILogger<MonitoringService> logger,
+                        WaterLevel waterLevel,
                         WaterParser waterParser,
                         WebReader webReader) : BackgroundService
 {
@@ -21,7 +24,7 @@ class MonitoringService(WaterLevel waterLevel,
             if (waterParser.Parse(page, out float level_nn)) {
                 level = waterlevel.GetLevel(level_nn);
             }
-            Console.WriteLine(level);
+            logger.LogInformation("The waterlevel is " + level.ToString());
             break;
         }
     }
