@@ -1,9 +1,13 @@
+using Microsoft.Extensions.Options;
 
-class Scheduler(TimeOnly triggerTime, int pollingInterval_s)
+using LakeLevel.Support;
+
+class Scheduler(IOptions<SchedulerSettings> settings)
 {
-    private readonly TimeOnly TriggerT = triggerTime;
+    private readonly TimeOnly TriggerT = TimeOnly.ParseExact(settings.Value.ReadingAt, "HH:mm:ss");
+    private readonly int PollingInterval_s = settings.Value.SchedulerResolution_s;
+    private readonly bool AlwaysTrigger = settings.Value.AlwaysTrigger;
     private DateTime LastDT = DateTime.Now;
-    private readonly int PollingInterval_s = pollingInterval_s;
 
     public bool CheckTrigger()
     {
@@ -13,6 +17,11 @@ class Scheduler(TimeOnly triggerTime, int pollingInterval_s)
                             .AddMinutes(TriggerT.Minute)
                             .AddSeconds(TriggerT.Second);
         bool result = false;
+
+        if (AlwaysTrigger)
+        {
+            return true;
+        }
         
         if ((NowDT > TestDT) && (LastDT < TestDT))
         {
@@ -26,4 +35,14 @@ class Scheduler(TimeOnly triggerTime, int pollingInterval_s)
     {
         await Task.Delay(TimeSpan.FromSeconds(PollingInterval_s));
     } 
+
+    public override string ToString()
+    {
+        return "Trigger: " 
+            + TriggerT.ToString() 
+            + " Scheduler Resolution: " 
+            + PollingInterval_s.ToString()
+            + "s AlwaysTrigger: "
+            + AlwaysTrigger.ToString();
+    }
 }

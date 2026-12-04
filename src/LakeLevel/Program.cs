@@ -16,6 +16,9 @@ builder.Services.Configure<WaterLevelSource>(
 builder.Services.Configure<PushoverSettings>(
     builder.Configuration.GetSection("PushoverSettings"));
 
+builder.Services.Configure<SchedulerSettings>(
+    builder.Configuration.GetSection("SchedulerSettings"));
+
 // Application components
 
 // register application classes to use them
@@ -24,9 +27,10 @@ builder.Services.AddSingleton<WaterParser>();
 builder.Services.AddSingleton<WebReader>();
 builder.Services.AddSingleton<Pushover>();
 
-// register classes which will be mocked in unit test
+// register helper classes
 builder.Services.AddSingleton<HttpClient>();
 builder.Services.AddSingleton<IHttpClient, HttpClientAdapter>();
+builder.Services.AddSingleton<Scheduler>();
 
 // Application execution
 builder.Services.AddHostedService<MonitoringService>();

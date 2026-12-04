@@ -77,7 +77,7 @@ public class UnitTests
 
      // INTEGRATION TESTS
     [Fact]
-    public async Task MonitoringService_simple()
+    public async Task MonitoringService_straight()
     {
           // WaterLevel
           var options= Options.Create(new WaterLevelSource
@@ -97,13 +97,36 @@ public class UnitTests
 
           // Logger
           LoggerMock<MonitoringService> logger = new();
+          var readingReceived = new TaskCompletionSource(
+               TaskCreationOptions.RunContinuationsAsynchronously);
+          int evalCount = 0;
+          logger.OnLog = message =>
+          {
+               evalCount++;
+               if ((evalCount > 3) || message.Contains("22,1"))
+               {
+                    readingReceived.SetResult();
+               }
+          };
 
+          // Settings
+          var sched_opt = Options.Create(new SchedulerSettings
+          {
+               ReadingAt = "12:00:00",
+               SchedulerResolution_s = 1,
+               AlwaysTrigger = true
+          });
           // Component under test
-          var monitoringService = new MonitoringService(logger, waterLevel, waterLevelParser, webReader);
+          var monitoringService = new MonitoringService(logger, 
+                                                       waterLevel, 
+                                                       waterLevelParser, 
+                                                       webReader, 
+                                                       sched_opt);
 
           await monitoringService.StartAsync(CancellationToken.None);
-          await monitoringService.ExecuteTask!;
+          await readingReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+          await monitoringService.StopAsync(CancellationToken.None);
 
-          Assert.Contains(logger.Entries, e => e.Message.Contains("22.1"));
+          Assert.Contains(logger.Entries, e => e.Message.Contains("22,1"));
     }  
 }

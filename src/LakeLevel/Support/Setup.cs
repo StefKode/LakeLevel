@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using System.Diagnostics.CodeAnalysis;
 
 namespace LakeLevel.Support;
@@ -15,4 +13,11 @@ public class WaterLevelSource
 {
     public required string Url {get;set;} = "";
     public required float BaseLevel_NN {get;set;} = default;
+}
+
+public class SchedulerSettings
+{
+    public required string ReadingAt {get;set;} = "";
+    public required int SchedulerResolution_s {get;set;} = 60;
+    public required bool AlwaysTrigger {get;set;} = false;
 }

@@ -26,6 +26,7 @@ class LoggerMock<T> : ILogger<T>
 {
     private readonly List<(LogLevel Level,string Message)> entries = [];
     public IReadOnlyList<(LogLevel Level, string Message)> Entries => entries;
+    public Action<string>? OnLog {get;set;} = default;
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
@@ -41,6 +42,8 @@ class LoggerMock<T> : ILogger<T>
     {
         string message = formatter(state, exception);
         entries.Add((logLevel, message));
+        OnLog?.Invoke(message);
         Console.WriteLine(message);
     }
+
 }
