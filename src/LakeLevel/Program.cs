@@ -1,6 +1,5 @@
 ﻿using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using System.Net;
 
 using LakeLevel;
@@ -18,9 +17,6 @@ builder.Services.Configure<PushoverSettings>(
     builder.Configuration.GetSection("PushoverSettings"));
 
 // Application components
-
-// logging
-builder.Services.AddSingleton<ILogger>();
 
 // register application classes to use them
 builder.Services.AddSingleton<WaterLevel>();
