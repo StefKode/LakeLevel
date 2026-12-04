@@ -39,8 +39,16 @@
     },
     {
       "label": "Coverage: Run Tests",
-      "type": "shell",
-      "command": "dotnet test --collect:\"XPlat Code Coverage\" --results-directory tests/_testResults",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "--collect:XPlat Code Coverage",
+        "--results-directory",
+        "TestResults",
+        "--logger",
+        "console;verbosity=normal"
+      ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -59,7 +67,10 @@
       "label": "Coverage: Open Report",
       "type": "process",
       "command": "code",
-      "args": ["--reuse-window", "${workspaceFolder}/tests/_coverage/index.html"],
+      "args": [
+        "--reuse-window",
+        "${workspaceFolder}/tests/_coverage/index.html"
+      ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
