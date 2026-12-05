@@ -2,17 +2,19 @@ using Microsoft.Extensions.Options;
 
 using LakeLevel.Support;
 
-class Scheduler(IOptions<SchedulerSettings> settings)
+class Scheduler(IOptions<SchedulerSettings> settings,
+                TimeProvider timeProvider)
 {
     private readonly TimeOnly TriggerT = TimeOnly.ParseExact(settings.Value.ReadingAt, "HH:mm:ss");
     private readonly int PollingInterval_s = settings.Value.SchedulerResolution_s;
     private readonly bool AlwaysTrigger = settings.Value.AlwaysTrigger;
-    private DateTime LastDT = DateTime.Now;
+    private readonly TimeProvider time = timeProvider;
+    private DateTime LastDT = timeProvider.DateTimeNow;
 
     public bool CheckTrigger()
     {
-        DateTime NowDT = DateTime.Now;
-        DateTime TestDT = DateTime.Now.Date
+        DateTime NowDT = time.DateTimeNow;
+        DateTime TestDT = time.DateTimeNow.Date
                             .AddHours(TriggerT.Hour)
                             .AddMinutes(TriggerT.Minute)
                             .AddSeconds(TriggerT.Second);
@@ -45,4 +47,9 @@ class Scheduler(IOptions<SchedulerSettings> settings)
             + "s AlwaysTrigger: "
             + AlwaysTrigger.ToString();
     }
+}
+
+class TimeProvider
+{
+    public DateTime DateTimeNow => DateTime.Now;
 }

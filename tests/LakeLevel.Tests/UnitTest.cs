@@ -116,12 +116,13 @@ public class UnitTests
                SchedulerResolution_s = 1,
                AlwaysTrigger = true
           });
+          var scheduler = new Scheduler(sched_opt, new TimeProvider());
           // Component under test
           var monitoringService = new MonitoringService(logger, 
                                                        waterLevel, 
                                                        waterLevelParser, 
                                                        webReader, 
-                                                       sched_opt);
+                                                       scheduler);
 
           await monitoringService.StartAsync(CancellationToken.None);
           await readingReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));

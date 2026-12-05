@@ -31,6 +31,7 @@ builder.Services.AddSingleton<Pushover>();
 builder.Services.AddSingleton<HttpClient>();
 builder.Services.AddSingleton<IHttpClient, HttpClientAdapter>();
 builder.Services.AddSingleton<Scheduler>();
+builder.Services.AddSingleton<TimeProvider>();
 
 // Application execution
 builder.Services.AddHostedService<MonitoringService>();

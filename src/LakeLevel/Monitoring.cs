@@ -10,12 +10,12 @@ class MonitoringService(ILogger<MonitoringService> logger,
                         WaterLevel waterLevel,
                         WaterParser waterParser,
                         WebReader webReader,
-                        IOptions<SchedulerSettings> sched_opt) : BackgroundService
+                        Scheduler scheduler) : BackgroundService
 {
     private readonly WaterLevel waterlevel = waterLevel;
     private readonly WaterParser waterParser = waterParser;
     private readonly WebReader webReader = webReader;
-    private readonly Scheduler Schedule = new(sched_opt);
+    private readonly Scheduler Schedule = scheduler;
 
     // Implementation
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
