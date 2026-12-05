@@ -3,13 +3,14 @@ using Microsoft.Extensions.Options;
 using LakeLevel.Support;
 
 class Scheduler(IOptions<SchedulerSettings> settings,
-                TimeProvider timeProvider)
+                TimeProvider timeProviderRef)
 {
     private readonly TimeOnly TriggerT = TimeOnly.ParseExact(settings.Value.ReadingAt, "HH:mm:ss");
     private readonly int PollingInterval_s = settings.Value.SchedulerResolution_s;
     private readonly bool AlwaysTrigger = settings.Value.AlwaysTrigger;
-    private DateTime TimeNow => timeProvider.GetLocalNow().DateTime;
-    private DateTime LastDT = timeProvider.GetLocalNow().DateTime;
+    private readonly TimeProvider timeProvider = timeProviderRef;
+    private DateTime TimeNow => timeProviderRef.GetLocalNow().DateTime;
+    private DateTime LastDT = timeProviderRef.GetLocalNow().DateTime;
 
     public bool CheckTrigger()
     {
@@ -35,7 +36,7 @@ class Scheduler(IOptions<SchedulerSettings> settings,
 
     public async Task WaitAsync()
     {
-        await Task.Delay(TimeSpan.FromSeconds(PollingInterval_s));
+        await Task.Delay(TimeSpan.FromSeconds(PollingInterval_s), timeProvider);
     } 
 
     public override string ToString()

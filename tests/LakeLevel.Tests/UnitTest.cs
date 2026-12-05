@@ -75,16 +75,22 @@ public class UnitTests
      }
 
      [Theory(DisplayName = "Scheduler Time Test")]
+
      // (5.12.) LAST_00:55-->TRIG_01:00-->CUR_01:05
      [InlineData(true,  "01:00:00", "2026-12-05T00:55:00Z", "2026-12-05T01:05:00Z")]
+     
      // (5.12.) LAST_00:55-->TRIG_01:00|CUR_01:00
      [InlineData(true,  "01:00:00", "2026-12-05T00:55:00Z", "2026-12-05T01:00:00Z")]
+
      // (4.12.) LAST_23:55-->(5.12.)-->TRIG_00:05-->CUR_00:10
      [InlineData(true,  "00:05:00", "2026-12-04T23:55:00Z", "2026-12-05T00:10:00Z")]
+
      // (4.12.) LAST_23:55-->(5.12.)-->CUR_00:04-->TRIG00:05
      [InlineData(false, "00:05:00", "2026-12-04T23:55:00Z", "2026-12-05T00:04:00Z")]
+     
      // (5.12.) LAST_01:00|TRIG_01:00-->CUR_01:10
      [InlineData(false, "01:00:00", "2026-12-05T01:00:00Z", "2026-12-05T01:10:00Z")]
+
      // (5.12.) LAST_00:55-->CUR_01:05-->TRIG_03:00
      [InlineData(false, "03:00:00", "2026-12-05T00:55:00Z", "2026-12-05T01:05:00Z")]
     public async Task Scheduler_timeCheck(bool trigger,
@@ -110,6 +116,42 @@ public class UnitTests
           // advance to CURRENT TIME
           vclock.AdjustTime(DateTimeOffset.Parse(currentTime));
           Assert.Equal(trigger, scheduler.CheckTrigger());
+     }
+
+     [Fact(DisplayName = "Scheduler WaitAsync")]
+     public async Task Scheduler_WaitAsync()
+     {
+          // Virtual Time
+          var vclock = new FakeTimeProvider();
+          // init LAST TIME
+          vclock.AdjustTime(DateTimeOffset.Now);
+
+          // Settings and Scheduler
+          var options = Options.Create(new SchedulerSettings
+          {
+               ReadingAt = "00:00:00",
+               SchedulerResolution_s = 10,
+               AlwaysTrigger = false
+          });
+          var scheduler = new Scheduler(options, vclock);
+
+          // put the wait function on a task
+          // check that there is no immediate completion
+          Task task = scheduler.WaitAsync();
+          Assert.False(task.IsCompleted);
+
+          // advance time closely before the trigger point
+          // check no premature completion
+          vclock.Advance(TimeSpan.FromSeconds(9));
+          Assert.False(task.IsCompleted);
+
+          // move time to trigger point
+          vclock.Advance(TimeSpan.FromSeconds(1));
+          // make sure task is completed (timeout if not)
+          await task.WaitAsync(TimeSpan.FromSeconds(2));
+
+          // check task completed
+          Assert.True(task.IsCompletedSuccessfully);
      }
  
      // INTEGRATION TESTS
