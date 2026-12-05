@@ -34,7 +34,7 @@ public class UnitTests
      public void WaterParser_Parse_CanCannot(bool result, string test_str)
      {
           var waterLevelParser = new WaterParser();
-          Assert.True(result == waterLevelParser.Parse(test_str, out float ignore_val));
+          Assert.Equal(result, waterLevelParser.Parse(test_str, out float ignore_val));
      }
 
      [Theory(DisplayName = "WaterLevel Parser - TooBig")]
@@ -48,7 +48,7 @@ public class UnitTests
 
           // add a reading to the string to make the parsing pass - here the only concern is length
           string Page = new string('A', testSize - makeItParse.Length) + makeItParse;
-          Assert.True(expectOK == waterLevelParser.Parse(Page, out float ignore_val));
+          Assert.Equal(expectOK, waterLevelParser.Parse(Page, out float ignore_val));
      }
 
      [Fact(DisplayName ="WebReader simple")]
@@ -76,7 +76,8 @@ public class UnitTests
 
      [Theory(DisplayName = "Scheduler Time Test")]
      //--------Trigger-TriggerTime------LastTime-------------CurrentTime--------
-     [InlineData(true, "01:00:00", "2026-12-05T00:55:00Z", "2026-12-05T01:05:00Z")]
+     [InlineData(true,  "01:00:00", "2026-12-05T00:55:00Z", "2026-12-05T01:05:00Z")]
+     [InlineData(false, "03:00:00", "2026-12-05T00:55:00Z", "2026-12-05T01:05:00Z")]
     public async Task Scheduler_timeCheck(bool trigger,
                                           string triggerTime,
                                           string lastTime,
