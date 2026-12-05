@@ -25,7 +25,7 @@ class Scheduler(IOptions<SchedulerSettings> settings,
             return true;
         }
         
-        if ((NowDT > TestDT) && (LastDT < TestDT))
+        if ((NowDT >= TestDT) && (LastDT < TestDT))
         {
             result = true;
         } 
