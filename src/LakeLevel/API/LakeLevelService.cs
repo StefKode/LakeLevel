@@ -20,3 +20,16 @@ class LakeLevelService
         Measurement = new LakeLevelMeasurement(Level:Level, Time:Time);
     }
 }
+
+class LakeLevelAPI
+{
+    public LakeLevelAPI(WebApplication app, LakeLevelService service)
+    {
+        app.MapGet(Uri("lakelevel"), () => {return service.Measurement;});
+    }
+
+    private static string Uri(string uri)
+    {
+        return "/api/" + uri;
+    }
+}

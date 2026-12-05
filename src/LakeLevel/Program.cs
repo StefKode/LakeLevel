@@ -35,8 +35,14 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<MonitoringService>();
 
 // Build and run
-using var host = builder.Build();
-await host.RunAsync();
+await using var app = builder.Build();
+
+//register endpoints
+var api = new LakeLevelAPI(
+    app, 
+    app.Services.GetRequiredService<LakeLevelService>());
+
+await app.RunAsync();
 
 [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-partial class Program { }
+partial class Program {}
