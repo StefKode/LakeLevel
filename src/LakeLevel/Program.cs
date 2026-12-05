@@ -1,6 +1,7 @@
 ﻿using LakeLevel;
 using LakeLevel.Aquisition;
 using LakeLevel.Support;
+using LakeLevel.API;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +23,7 @@ builder.Services.AddSingleton<WaterLevel>();
 builder.Services.AddSingleton<WaterParser>();
 builder.Services.AddSingleton<WebReader>();
 builder.Services.AddSingleton<Pushover>();
+builder.Services.AddSingleton<LakeLevelService>();
 
 // register helper classes
 builder.Services.AddSingleton<HttpClient>();
