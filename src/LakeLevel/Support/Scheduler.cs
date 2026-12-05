@@ -9,13 +9,12 @@ class Scheduler(IOptions<SchedulerSettings> settings,
     private readonly int PollingInterval_s = settings.Value.SchedulerResolution_s;
     private readonly bool AlwaysTrigger = settings.Value.AlwaysTrigger;
     private readonly TimeProvider timeProvider = timeProviderRef;
-    private DateTime TimeNow => timeProviderRef.GetLocalNow().DateTime;
     private DateTime LastDT = timeProviderRef.GetLocalNow().DateTime;
 
     public bool CheckTrigger()
     {
-        DateTime NowDT = TimeNow;
-        DateTime TestDT = TimeNow.Date
+        DateTime NowDT = timeProvider.GetLocalNow().DateTime;
+        DateTime TestDT = NowDT.Date
                             .AddHours(TriggerT.Hour)
                             .AddMinutes(TriggerT.Minute)
                             .AddSeconds(TriggerT.Second);

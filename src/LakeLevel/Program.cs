@@ -1,11 +1,8 @@
-﻿using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.DependencyInjection;
-
-using LakeLevel;
+﻿using LakeLevel;
 using LakeLevel.Aquisition;
 using LakeLevel.Support;
 
-var builder = Host.CreateApplicationBuilder(args);
+var builder = WebApplication.CreateBuilder(args);
 
 // Configuration
 // map appsettings.json to settings classes
