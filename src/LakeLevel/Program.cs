@@ -1,6 +1,5 @@
 ﻿using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
-using System.Net;
 
 using LakeLevel;
 using LakeLevel.Aquisition;
@@ -31,7 +30,7 @@ builder.Services.AddSingleton<Pushover>();
 builder.Services.AddSingleton<HttpClient>();
 builder.Services.AddSingleton<IHttpClient, HttpClientAdapter>();
 builder.Services.AddSingleton<Scheduler>();
-builder.Services.AddSingleton<TimeProvider>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 // Application execution
 builder.Services.AddHostedService<MonitoringService>();

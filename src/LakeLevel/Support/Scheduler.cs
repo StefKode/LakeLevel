@@ -8,13 +8,13 @@ class Scheduler(IOptions<SchedulerSettings> settings,
     private readonly TimeOnly TriggerT = TimeOnly.ParseExact(settings.Value.ReadingAt, "HH:mm:ss");
     private readonly int PollingInterval_s = settings.Value.SchedulerResolution_s;
     private readonly bool AlwaysTrigger = settings.Value.AlwaysTrigger;
-    private readonly TimeProvider time = timeProvider;
-    private DateTime LastDT = timeProvider.DateTimeNow;
+    private DateTime TimeNow => timeProvider.GetLocalNow().DateTime;
+    private DateTime LastDT = timeProvider.GetLocalNow().DateTime;
 
     public bool CheckTrigger()
     {
-        DateTime NowDT = time.DateTimeNow;
-        DateTime TestDT = time.DateTimeNow.Date
+        DateTime NowDT = TimeNow;
+        DateTime TestDT = TimeNow.Date
                             .AddHours(TriggerT.Hour)
                             .AddMinutes(TriggerT.Minute)
                             .AddSeconds(TriggerT.Second);
@@ -47,9 +47,4 @@ class Scheduler(IOptions<SchedulerSettings> settings,
             + "s AlwaysTrigger: "
             + AlwaysTrigger.ToString();
     }
-}
-
-class TimeProvider
-{
-    public DateTime DateTimeNow => DateTime.Now;
 }

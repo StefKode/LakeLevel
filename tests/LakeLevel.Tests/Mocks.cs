@@ -1,7 +1,8 @@
 using Microsoft.Extensions.Logging;
 
 using LakeLevel.Aquisition;
- 
+using System.Globalization;
+
 namespace LakeLevel.Tests;
 
 class HttpMock : IHttpClient
@@ -43,7 +44,5 @@ class LoggerMock<T> : ILogger<T>
         string message = formatter(state, exception);
         entries.Add((logLevel, message));
         OnLog?.Invoke(message);
-        Console.WriteLine(message);
     }
-
 }

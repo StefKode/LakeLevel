@@ -1,15 +1,14 @@
 ﻿using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 using LakeLevel.Aquisition;
 using LakeLevel.Support;
-using System.Net.Http;
 
 namespace LakeLevel.Tests;
 
 public class UnitTests
 {
-     [Fact]
+     [Fact(DisplayName = "WaterLevel Source")]
      public void WaterLevelSource_GetLevel()
      {
           var options = Options.Create(new WaterLevelSource
@@ -24,25 +23,25 @@ public class UnitTests
           Assert.True(MathF.Abs(difference) < 0.01f);
      }
 
-     [Theory]
-     [InlineData("EMPTY STRING", false, "")]
-     [InlineData("NON-DECIMAL", false, "1")]
-     [InlineData("NON-DECIMAL", false, "1.0")]
-     [InlineData("1-DIGIT", true, "Uhr: <b> 4,1 </b> m NN")]
-     [InlineData("3-DIGIT", true, "Uhr: <b> 400,1 </b> m NN")]
-     [InlineData("DOUBLE-DECIMAL", true, "Uhr: <b> 400,01 </b> m NN")]
-     [InlineData("NO-NUMBER", false, "wrong data")]
-     public void WaterParser_Parse_CanCannot(string description, bool result, string test_str)
+     [Theory(DisplayName = "WaterLevel Parser - Can/Cannot")]
+     [InlineData(false, "")]
+     [InlineData(false, "1")]
+     [InlineData(false, "1.0")]
+     [InlineData(true, "Uhr: <b> 4,1 </b> m NN")]
+     [InlineData(true, "Uhr: <b> 400,1 </b> m NN")]
+     [InlineData(true, "Uhr: <b> 400,01 </b> m NN")]
+     [InlineData(false, "wrong data")]
+     public void WaterParser_Parse_CanCannot(bool result, string test_str)
      {
           var waterLevelParser = new WaterParser();
           Assert.True(result == waterLevelParser.Parse(test_str, out float ignore_val));
      }
 
-     [Theory]
-     [InlineData("OK SIZE", 20000, true)]
-     [InlineData("TOO BIG", 20001, false)]
-     [InlineData("WAY TOO BIG", 40000, false)]
-     public void WaterParser_Parse_TooBig(string description, int testSize, bool expectOK)
+     [Theory(DisplayName = "WaterLevel Parser - TooBig")]
+     [InlineData(20000, true)]
+     [InlineData(20001, false)]
+     [InlineData(40000, false)]
+     public void WaterParser_Parse_TooBig(int testSize, bool expectOK)
      {
           var waterLevelParser = new WaterParser();
           string makeItParse = new("Uhr: <b> 4,1 </b> m NN");
@@ -52,7 +51,7 @@ public class UnitTests
           Assert.True(expectOK == waterLevelParser.Parse(Page, out float ignore_val));
      }
 
-     [Fact]
+     [Fact(DisplayName ="WebReader simple")]
      public async Task Web_WebReader_simple()
      {
           var options = Options.Create(new WaterLevelSource { Url = "dumy-url", BaseLevel_NN = 0.0f });
@@ -63,7 +62,7 @@ public class UnitTests
           Assert.Equal(httpMock.MockedResponse, await webReader.Get());
      }
 
-     [Fact]
+     [Fact(DisplayName ="HttpClientAdapter simple")]
      public async Task Web_HttpClientAdapter_simple()
      {
           string testData = "This is test data";
@@ -75,6 +74,34 @@ public class UnitTests
           Assert.Equal(testData, await httpClientAdapter.GetStringAsync(url));
      }
 
+     [Theory(DisplayName = "Scheduler Time Test")]
+     //--------Trigger-TriggerTime------LastTime-------------CurrentTime--------
+     [InlineData(true, "01:00:00", "2026-12-05T00:55:00Z", "2026-12-05T01:05:00Z")]
+    public async Task Scheduler_timeCheck(bool trigger,
+                                          string triggerTime,
+                                          string lastTime,
+                                          string currentTime)
+     {
+          // Virtual Time
+          var vclock = new FakeTimeProvider();
+          // init LAST TIME
+          vclock.AdjustTime(DateTimeOffset.Parse(lastTime));
+
+          // Settings and Scheduler
+          var options = Options.Create(new SchedulerSettings
+          {
+               ReadingAt = triggerTime,
+               SchedulerResolution_s = 5,
+               AlwaysTrigger = false
+          });
+          var scheduler = new Scheduler(options, vclock);
+
+          // Test
+          // advance to CURRENT TIME
+          vclock.AdjustTime(DateTimeOffset.Parse(currentTime));
+          Assert.Equal(trigger, scheduler.CheckTrigger());
+     }
+ 
      // INTEGRATION TESTS
     [Fact]
     public async Task MonitoringService_straight()
@@ -116,7 +143,7 @@ public class UnitTests
                SchedulerResolution_s = 1,
                AlwaysTrigger = true
           });
-          var scheduler = new Scheduler(sched_opt, new TimeProvider());
+          var scheduler = new Scheduler(sched_opt, TimeProvider.System);
           // Component under test
           var monitoringService = new MonitoringService(logger, 
                                                        waterLevel, 
@@ -130,4 +157,6 @@ public class UnitTests
 
           Assert.Contains(logger.Entries, e => e.Message.Contains("22,1"));
     }  
+
+
 }
