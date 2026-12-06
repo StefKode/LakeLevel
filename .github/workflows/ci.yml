@@ -1,9 +1,9 @@
-name: LakeLevel
+name: LakeLevel Build and Test
 run-name: LakeLevel Pipeline
 on: [push]
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -15,3 +15,7 @@ jobs:
         run: dotnet --version
       - run: dotnet build
       - run: dotnet test
+      - run: dotnet tool run reportgenerator \
+          "-reports:TestResults/**/coverage.cobertura.xml" \
+          "-targetdir:coverage" \
+          "-reporttypes:Html;Badges"
