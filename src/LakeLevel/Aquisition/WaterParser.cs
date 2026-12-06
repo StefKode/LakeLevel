@@ -3,8 +3,10 @@ using System.Text.RegularExpressions;
 
 namespace LakeLevel.Aquisition;
 
+/// <summary>Extracts a water-level elevation from a source page.</summary>
 class WaterParser
 {
+    /// <summary>Parses a matching reading from a page of at most 20,000 characters.</summary>
     public bool Parse(string page, out float level)
     {
         level = default;

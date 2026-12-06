@@ -44,5 +44,6 @@ var api = new LakeLevelAPI(
 
 await app.RunAsync();
 
+/// <summary>Provides a partial declaration for the application entry point.</summary>
 [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 partial class Program {}

@@ -6,8 +6,10 @@ using LakeLevel.Support;
 
 namespace LakeLevel.Tests;
 
+/// <summary>Tests water-level acquisition, scheduling, and monitoring.</summary>
 public class UnitTests
 {
+     /// <summary>Checks conversion relative to the configured base level.</summary>
      [Fact(DisplayName = "WaterLevel Source")]
      public void WaterLevelSource_GetLevel()
      {
@@ -23,6 +25,7 @@ public class UnitTests
           Assert.True(MathF.Abs(difference) < 0.01f);
      }
 
+     /// <summary>Checks which page snippets contain a parseable reading.</summary>
      [Theory(DisplayName = "WaterLevel Parser - Can/Cannot")]
      [InlineData(false, "")]
      [InlineData(false, "1")]
@@ -37,6 +40,7 @@ public class UnitTests
           Assert.Equal(result, waterLevelParser.Parse(test_str, out float ignore_val));
      }
 
+     /// <summary>Checks the parser's page-length limit.</summary>
      [Theory(DisplayName = "WaterLevel Parser - TooBig")]
      [InlineData(20000, true)]
      [InlineData(20001, false)]
@@ -51,6 +55,7 @@ public class UnitTests
           Assert.Equal(expectOK, waterLevelParser.Parse(Page, out float ignore_val));
      }
 
+     /// <summary>Checks that the reader returns the HTTP response content.</summary>
      [Fact(DisplayName ="WebReader simple")]
      public async Task Web_WebReader_simple()
      {
@@ -62,6 +67,7 @@ public class UnitTests
           Assert.Equal(httpMock.MockedResponse, await webReader.Get());
      }
 
+     /// <summary>Checks that the HTTP adapter returns the response body.</summary>
      [Fact(DisplayName ="HttpClientAdapter simple")]
      public async Task Web_HttpClientAdapter_simple()
      {
@@ -74,6 +80,7 @@ public class UnitTests
           Assert.Equal(testData, await httpClientAdapter.GetStringAsync(url));
      }
 
+     /// <summary>Checks trigger boundaries against a controlled clock.</summary>
      [Theory(DisplayName = "Scheduler Time Test")]
 
      // (5.12.) LAST_00:55-->TRIG_01:00-->CUR_01:05
@@ -110,6 +117,7 @@ public class UnitTests
                SchedulerResolution_s = 5,
                AlwaysTrigger = false
           });
+          // Construction captures the previous polling time from the fake clock.
           var scheduler = new Scheduler(options, vclock);
 
           // Test
@@ -118,6 +126,7 @@ public class UnitTests
           Assert.Equal(trigger, scheduler.CheckTrigger());
      }
 
+     /// <summary>Checks that the polling delay completes at the configured interval.</summary>
      [Fact(DisplayName = "Scheduler WaitAsync")]
      public async Task Scheduler_WaitAsync()
      {
@@ -145,7 +154,7 @@ public class UnitTests
           vclock.Advance(TimeSpan.FromSeconds(9));
           Assert.False(task.IsCompleted);
 
-          // move time to trigger point
+          // Advance the fake clock; the timeout below uses real time to catch a stuck wait.
           vclock.Advance(TimeSpan.FromSeconds(1));
           // make sure task is completed (timeout if not)
           await task.WaitAsync(TimeSpan.FromSeconds(2));
@@ -155,6 +164,7 @@ public class UnitTests
      }
  
      // INTEGRATION TESTS
+    /// <summary>Checks that monitoring logs a converted reading from the source.</summary>
     [Fact]
     public async Task MonitoringService_straight()
     {
@@ -182,6 +192,7 @@ public class UnitTests
           logger.OnLog = message =>
           {
                evalCount++;
+               // Stop waiting for the reading after four logs so the assertion can report failure.
                if ((evalCount > 3) || message.Contains("22,1"))
                {
                     readingReceived.SetResult();

@@ -4,6 +4,7 @@ using LakeLevel.Aquisition;
 using LakeLevel.API;
 namespace LakeLevel;
 
+/// <summary>Periodically reads and publishes water-level measurements.</summary>
 class MonitoringService(ILogger<MonitoringService> logger,
                         WaterLevel waterLevel,
                         WaterParser waterParser,
@@ -17,6 +18,7 @@ class MonitoringService(ILogger<MonitoringService> logger,
     private readonly Scheduler Schedule = scheduler;
 
     // Implementation
+    /// <summary>Runs the monitoring loop until cancellation is requested.</summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("Start Monitoring");

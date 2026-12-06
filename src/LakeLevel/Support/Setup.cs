@@ -2,22 +2,32 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace LakeLevel.Support;
 
+/// <summary>Configuration for Pushover notifications.</summary>
 [ExcludeFromCodeCoverage]
 public class PushoverSettings
 {
+    /// <summary>Pushover user key.</summary>
     public required string UserKey {get;set;} = "";
+    /// <summary>Pushover application token.</summary>
     public required string ApiToken {get;set;} = "";
 }
 
+/// <summary>Configuration for the water-level source and reference elevation.</summary>
 public class WaterLevelSource
 {
+    /// <summary>URL of the source page.</summary>
     public required string Url {get;set;} = "";
+    /// <summary>Reference elevation used to calculate the relative water level.</summary>
     public required float BaseLevel_NN {get;set;} = default;
 }
 
+/// <summary>Configuration for reading times and polling.</summary>
 public class SchedulerSettings
 {
+    /// <summary>Local reading time in HH:mm:ss format.</summary>
     public required string ReadingAt {get;set;} = "";
+    /// <summary>Polling interval in seconds.</summary>
     public required int SchedulerResolution_s {get;set;} = 60;
+    /// <summary>Whether every polling check should trigger a reading.</summary>
     public required bool AlwaysTrigger {get;set;} = false;
 }

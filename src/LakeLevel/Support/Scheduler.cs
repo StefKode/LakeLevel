@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 
 using LakeLevel.Support;
 
+/// <summary>Checks the configured reading time and controls polling delays.</summary>
 class Scheduler(IOptions<SchedulerSettings> settings,
                 TimeProvider timeProviderRef)
 {
@@ -11,6 +12,7 @@ class Scheduler(IOptions<SchedulerSettings> settings,
     private readonly TimeProvider timeProvider = timeProviderRef;
     private DateTime LastDT = timeProviderRef.GetLocalNow().DateTime;
 
+    /// <summary>Checks whether the reading should trigger at the current time.</summary>
     public bool CheckTrigger()
     {
         DateTime NowDT = timeProvider.GetLocalNow().DateTime;
@@ -25,6 +27,7 @@ class Scheduler(IOptions<SchedulerSettings> settings,
             return true;
         }
         
+        // Trigger when polling crosses today's configured time.
         if ((NowDT >= TestDT) && (LastDT < TestDT))
         {
             result = true;
@@ -33,11 +36,13 @@ class Scheduler(IOptions<SchedulerSettings> settings,
         return result;
     } 
 
+    /// <summary>Waits for the configured polling interval.</summary>
     public async Task WaitAsync()
     {
         await Task.Delay(TimeSpan.FromSeconds(PollingInterval_s), timeProvider);
     } 
 
+    /// <summary>Describes the trigger and polling settings.</summary>
     public override string ToString()
     {
         return "Trigger: " 
