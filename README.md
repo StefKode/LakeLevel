@@ -1,5 +1,6 @@
 [![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/build.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/build.yml)
 [![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/test.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/test.yml)
+[![Coverage](https://stefkode.github.io/LakeLevel/badge_combined.svg)](https://stefkode.github.io/LakeLevel/)
 
 # LakeLevel
 

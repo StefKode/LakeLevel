@@ -11,7 +11,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Setup Dotnet 11.x
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.x
 
