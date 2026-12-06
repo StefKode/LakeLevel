@@ -1,5 +1,5 @@
-name: LakeLevel Build and Test
-run-name: LakeLevel Pipeline
+name: LakeLevel Test
+run-name: LakeLevel Test
 on: [push]
 
 jobs:

@@ -1,4 +1,5 @@
-[![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/ci.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/ci.yml)
+[![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/build.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/build.yml)
+[![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/test.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/test.yml)
 
 # LakeLevel
 

@@ -1,0 +1,17 @@
+name: LakeLevel Build
+run-name: LakeLevel Build
+on: [push]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Dotnet 11.x
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.x
+      - name: Display dotnet version
+        run: dotnet --version
+      - name: Build Project
+        run: dotnet build
