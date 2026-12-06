@@ -1,26 +1,55 @@
-name: LakeLevel Test
-run-name: LakeLevel Test
+name: Test
+run-name: Test
 on: [push]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout
+        uses: actions/checkout@v6
+
       - name: Setup Dotnet 11.x
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.x
+
       - name: Display dotnet version
         run: dotnet --version
+
       - name: Build Project
         run: dotnet build
+
       - name: Test Project
         run: dotnet test --collect:"XPlat Code Coverage" --results-directory tests/_testResults
+
       - name: Restore tools (for report generation)
         run: dotnet tool restore
+
       - name: Create Coverage Report
         run: dotnet tool run reportgenerator \
           "-reports:tests/_testResults/**/coverage.cobertura.xml" \
           "-targetdir:tests/_coverage" \
           "-reporttypes:Html;Badges"
+
+      - name: Configure GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+
+      - name: Upload coverage report
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: tests/_coverage
+
+      - name: Deploy coverage report
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/deploy-pages@v4
