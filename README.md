@@ -1,3 +1,5 @@
+[![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/ci.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/ci.yml)
+
 # LakeLevel
 
 ## Purpose
