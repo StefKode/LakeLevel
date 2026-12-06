@@ -188,6 +188,9 @@ public class UnitTests
                }
           };
 
+          // API / Service
+          var service = new LakeLevelServiceMock();
+
           // Settings
           var sched_opt = Options.Create(new SchedulerSettings
           {
@@ -201,7 +204,8 @@ public class UnitTests
                                                        waterLevel, 
                                                        waterLevelParser, 
                                                        webReader, 
-                                                       scheduler);
+                                                       scheduler,
+                                                       service);
 
           await monitoringService.StartAsync(CancellationToken.None);
           await readingReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
