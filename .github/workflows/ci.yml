@@ -16,11 +16,11 @@ jobs:
       - name: Build Project
         run: dotnet build
       - name: Test Project
-        run: dotnet test
+        run: dotnet test --collect:"XPlat Code Coverage" --results-directory tests/_testResults
       - name: Restore tools (for report generation)
         run: dotnet tool restore
       - name: Create Coverage Report
         run: dotnet tool run reportgenerator \
-          "-reports:TestResults/**/coverage.cobertura.xml" \
-          "-targetdir:coverage" \
+          "-reports:tests/_testResults/**/coverage.cobertura.xml" \
+          "-targetdir:tests/_coverage" \
           "-reporttypes:Html;Badges"
