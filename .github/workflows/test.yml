@@ -1,17 +1,10 @@
 name: Test
 run-name: Test
 on: [push]
-permissions:
-  contents: read
-  pages: write
-  id-token: write
 
 jobs:
-  build-and-test:
+  test:
     runs-on: ubuntu-latest
-
-    environment:
-      name: github-pages
 
     steps:
       - name: Checkout
@@ -39,6 +32,23 @@ jobs:
           "-reports:tests/_testResults/**/coverage.cobertura.xml" \
           "-targetdir:tests/_coverage" \
           "-reporttypes:Html;Badges"
+
+  deploy-coverage:
+    needs: test
+
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    environment:
+      name: github-pages
+
+    permissions:
+      pages: write
+      id-token: write
+
+    steps:
+      - name: Deploy coverage report
+        uses: actions/deploy-pages@v4
 
       - name: Configure GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
