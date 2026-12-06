@@ -211,7 +211,9 @@ public class UnitTests
           await readingReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
           await monitoringService.StopAsync(CancellationToken.None);
 
-          Assert.Contains(logger.Entries, e => e.Message.Contains("22,1"));
+          // use float variable to match CultureInfo with logging entry
+          float testval = 22.1f;
+          Assert.Contains(logger.Entries, e => e.Message.Contains(testval.ToString()));
     }  
 
 

@@ -1,9 +1,6 @@
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+using System.Globalization;
 
 using LakeLevel.Aquisition;
-using LakeLevel.Support;
 using LakeLevel.API;
 namespace LakeLevel;
 
@@ -38,7 +35,7 @@ class MonitoringService(ILogger<MonitoringService> logger,
                     lakeLevelService.Update(Level: level,
                                             Time: DateTimeOffset.Now);
                 }
-                logger.LogInformation("The waterlevel is " + level.ToString());
+                logger.LogInformation("The waterlevel is {Level}", level.ToString());
             }
             await Schedule.WaitAsync();
         }
