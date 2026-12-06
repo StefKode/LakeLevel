@@ -1,0 +1,18 @@
+name: LakeLevel
+run-name: LakeLevel Pipeline
+on:
+  push:
+    branches:
+      - 'main'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Dotnet 11.x
+        uses: actions/setup-dotnet@4
+        with:
+          dotnet-version: 11.x
+      - name: Display dotnet version
+        run: dotnet --version
