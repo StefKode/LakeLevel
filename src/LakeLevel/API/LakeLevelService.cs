@@ -13,8 +13,11 @@ public sealed record LakeLevelMeasurement (
 class LakeLevelService
 {
     private LakeLevelMeasurement? measurement;
-    /// <summary>The latest measurement, or null before the first update.</summary>
-    // Publish the latest measurement safely between the monitoring service and API.
+
+    /// <summary>
+    /// The latest measurement, or null before the first update.
+    /// Publish the latest measurement safely between the monitoring service and API.
+    /// </summary>
     public LakeLevelMeasurement? Measurement
     {
         get => Volatile.Read(ref measurement);
@@ -34,7 +37,12 @@ class LakeLevelAPI
     /// <summary>Maps the endpoint to the supplied service.</summary>
     public LakeLevelAPI(WebApplication app, LakeLevelService service)
     {
-        app.MapGet(Uri("lakelevel"), () => {return service.Measurement;});
+        app.MapGet(Uri("lakelevel"), () => 
+        {
+            // use a snapshot to prevent race conditions
+            var measurement = service.Measurement;
+            return measurement is null ? Results.NotFound() : Results.Ok(measurement);
+        });
     }
 
     /// <summary>Builds a path under the API prefix.</summary>
@@ -42,4 +50,5 @@ class LakeLevelAPI
     {
         return "/api/" + uri;
     }
+
 }
