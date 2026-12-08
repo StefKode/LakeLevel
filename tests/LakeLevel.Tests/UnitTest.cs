@@ -1,8 +1,11 @@
 ﻿using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using Moq;
 
 using LakeLevel.Aquisition;
 using LakeLevel.Support;
+using LakeLevel.API;
+using System.Net;
 
 namespace LakeLevel.Tests;
 
@@ -162,6 +165,36 @@ public class UnitTests
           // check task completed
           Assert.True(task.IsCompletedSuccessfully);
      }
+
+    [Theory(DisplayName = "API Tests")] 
+    [InlineData(false, HttpStatusCode.OK, "/api/lakelevel")] 
+    [InlineData(true, HttpStatusCode.NotFound, "/api/lakelevel")] 
+    [InlineData(false, HttpStatusCode.NotFound, "/api/")] 
+     public async Task REST_API_tests(bool isNull, HttpStatusCode expStatus, string uri)
+     {
+          // Create test data
+          var expected = new LakeLevelMeasurement(
+                                   Level: 1.2f,
+                                   Time: DateTimeOffset.Now);
+
+          // Mock LakeLevel service
+          var service = new Mock<ILakeLevelService>();
+          service.SetupGet(s => s.Measurement).Returns(isNull?null:expected);
+
+          // Mock WebServer and API
+          await using var app = new TestWebServer(service.Object);
+          await app.StartAppAsync();
+          using var client = app.GetTestClient();
+
+          // Get request for measurement
+          using var response = await client.GetAsync(uri);
+          Assert.Equal(expStatus, response.StatusCode);
+
+          if (response.StatusCode == HttpStatusCode.OK){ 
+               var actual = await response.Content.ReadFromJsonAsync<LakeLevelMeasurement>();
+               Assert.Equal(expected, actual);
+          } 
+     } 
  
      // INTEGRATION TESTS
     /// <summary>Checks that monitoring logs a converted reading from the source.</summary>
@@ -200,7 +233,7 @@ public class UnitTests
           };
 
           // API / Service
-          var service = new LakeLevelServiceMock();
+          var service = new LakeLevelService();
 
           // Settings
           var sched_opt = Options.Create(new SchedulerSettings

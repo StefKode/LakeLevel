@@ -9,8 +9,15 @@ public sealed record LakeLevelMeasurement (
     DateTimeOffset Time
 );
 
+public interface ILakeLevelService
+{
+
+    LakeLevelMeasurement? Measurement {get;}
+    void Update(float Level, DateTimeOffset Time);
+} 
+
 /// <summary>Holds the latest water-level measurement.</summary>
-class LakeLevelService
+class LakeLevelService : ILakeLevelService
 {
     private LakeLevelMeasurement? measurement;
 
@@ -35,7 +42,7 @@ class LakeLevelService
 class LakeLevelAPI
 {
     /// <summary>Maps the endpoint to the supplied service.</summary>
-    public LakeLevelAPI(WebApplication app, LakeLevelService service)
+    public LakeLevelAPI(WebApplication app, ILakeLevelService service)
     {
         app.MapGet(Uri("lakelevel"), () => 
         {

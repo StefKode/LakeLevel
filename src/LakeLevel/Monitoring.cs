@@ -10,7 +10,7 @@ class MonitoringService(ILogger<MonitoringService> logger,
                         WaterParser waterParser,
                         WebReader webReader,
                         Scheduler scheduler,
-                        LakeLevelService lakeLevelService) : BackgroundService
+                        ILakeLevelService lakeLevelService) : BackgroundService
 {
     private readonly WaterLevel waterlevel = waterLevel;
     private readonly WaterParser waterParser = waterParser;

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 
 using LakeLevel.Aquisition;
-using System.Globalization;
 using LakeLevel.API;
 
 namespace LakeLevel.Tests;
@@ -56,15 +55,5 @@ class LoggerMock<T> : ILogger<T>
         string message = formatter(state, exception);
         entries.Add((logLevel, message));
         OnLog?.Invoke(message);
-    }
-}
-
-/// <summary>Test service with a placeholder update overload.</summary>
-class LakeLevelServiceMock: LakeLevelService
-{
-    /// <summary>Placeholder for updating a measurement.</summary>
-    public void Update(DateTimeOffset Time, float Level)
-    {
-        // todo
     }
 }
