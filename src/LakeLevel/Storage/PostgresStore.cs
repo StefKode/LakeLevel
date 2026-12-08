@@ -2,6 +2,7 @@
 namespace LakeLevel.Storage;
 
 /// <summary>Placeholder for a PostgreSQL storage backend.</summary>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 class PostgresStore : IValueStoreBackEnd
 {
     /// <summary>Placeholder for storing a timestamped value.</summary>

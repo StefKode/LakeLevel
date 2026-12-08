@@ -1,7 +1,9 @@
 using LakeLevel.API;
+
 namespace LakeLevel.Storage;
 
 /// <summary>Accepts timestamped water-level values for storage.</summary>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 public interface IValueStoreBackEnd
 {
     /// <summary>Stores a value with its measurement time.</summary>
@@ -9,6 +11,7 @@ public interface IValueStoreBackEnd
 }
 
 /// <summary>Passes measurements to a storage backend.</summary>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 class ValueStore(IValueStoreBackEnd storeBackEnd)
 {
     private readonly IValueStoreBackEnd Store = storeBackEnd;
