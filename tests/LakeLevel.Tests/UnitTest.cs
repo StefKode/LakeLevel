@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using System.Globalization;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 
@@ -207,6 +208,10 @@ public class UnitTests
                Url = "https://example.org",
                BaseLevel_NN = 378.0f
           });
+          float targetValue = 22.1f;
+          float valueNN = options.Value.BaseLevel_NN + targetValue;
+          string valueNN_str = valueNN.ToString("F1", CultureInfo.GetCultureInfo("de-DE"));
+
           LoggerMock<WaterLevel> waterLevelLogger = new();
           var waterLevel = new WaterLevel(waterLevelLogger, options);
 
@@ -214,7 +219,10 @@ public class UnitTests
           var waterLevelParser = new WaterParser();
 
           // WebReader
-          var httpMock = new HttpMock { MockedResponse = "Uhr: <b> 400,1 </b> m NN"};
+          Console.WriteLine($"Uhr: <b> {valueNN_str} </b> m NN");
+          Console.WriteLine(targetValue);
+
+          var httpMock = new HttpMock { MockedResponse = $"Uhr: <b> {valueNN_str} </b> m NN"};
           var webReader = new WebReader(options, httpMock);
 
           // Logger
@@ -256,8 +264,23 @@ public class UnitTests
           await monitoringService.StopAsync(CancellationToken.None);
 
           // use float variable to match CultureInfo with logging entry
-          float testval = 22.1f;
-          Assert.Contains(logger.Entries, e => e.Message.Contains(testval.ToString()));
+          Assert.Contains(logger.Entries, e => e.Message.Contains($"{targetValue:F1}"));
+
+          // Add REST API Test with the existing setup
+
+          // Mock WebServer and API
+          await using var app = new TestWebServer(service);
+          await app.StartAppAsync();
+          using var client = app.GetTestClient();
+
+          // Get request for measurement
+          using var response = await client.GetAsync("/api/lakelevel");
+
+          // Evaluate
+          Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+          var actual = await response.Content.ReadFromJsonAsync<LakeLevelMeasurement>();
+          Assert.NotEqual((LakeLevelMeasurement?)null, actual);
+          Assert.Equal(targetValue, actual.Level);
     }  
 
 

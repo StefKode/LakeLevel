@@ -8,6 +8,8 @@
 
 Please refer to the [Software Design Document](src/LakeLevel/doc/sw-design.md).
 
+Note, that CultureInfo is "de-DE" across the project, because the data provider is German agency.
+
 ## Purpose
 
 Monitor the water level on the great Brombach lake. Store them in a database for long term analysis and trends.
