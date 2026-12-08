@@ -4,6 +4,10 @@
 
 # LakeLevel
 
+## Software Design
+
+Please refer to the [Software Design Document](src/LakeLevel/doc/sw-design.md).
+
 ## Purpose
 
 Monitor the water level on the great Brombach lake. Store them in a database for long term analysis and trends.
