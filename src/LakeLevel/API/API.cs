@@ -1,4 +1,5 @@
 using LakeLevel.Model;
+using LakeLevel.Storage;
 
 namespace LakeLevel.API;
 
@@ -6,13 +7,18 @@ namespace LakeLevel.API;
 class LakeLevelAPI
 {
     /// <summary>Maps the endpoint to the supplied service.</summary>
-    public LakeLevelAPI(WebApplication app, ILakeLevelModel model)
+    public LakeLevelAPI(WebApplication app, ILakeLevelModel model, MeasurementStorage store)
     {
         app.MapGet(Uri("lakelevel"), () => 
         {
             // use a snapshot to prevent race conditions
             var measurement = model.Measurement;
             return measurement is null ? Results.NotFound() : Results.Ok(measurement);
+        });
+
+        app.MapGet(Uri("last-values"), () => 
+        {
+            return store.GetLastMeasurements(TimeSpan.FromHours(24));
         });
     }
 

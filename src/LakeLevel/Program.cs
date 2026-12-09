@@ -62,9 +62,11 @@ builder.Services.AddHostedService<MonitoringService>();
 await using var app = builder.Build();
 
 //register endpoints
+// TODO remove!!!
 var api = new LakeLevelAPI(
     app, 
-    app.Services.GetRequiredService<LakeLevelModel>());
+    app.Services.GetRequiredService<LakeLevelModel>(),
+    app.Services.GetRequiredService<MeasurementStorage>());
 
 await app.RunAsync();
 

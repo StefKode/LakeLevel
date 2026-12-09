@@ -9,18 +9,18 @@
                     "comment.block.documentation.cs punctuation.definition.tag"
                 ],
                 "settings": {
-                    "foreground": "#D8D8D8"
+                    "foreground": "#9ab2e4"
                 }
             }
         ]
     },
     "editor.semanticTokenColorCustomizations": {
         "rules": {
-            "xmlDocCommentName:csharp": "#D8D8D8",
-            "xmlDocCommentDelimiter:csharp": "#D8D8D8",
-            "xmlDocCommentAttributeName:csharp": "#D8D8D8",
-            "xmlDocCommentAttributeQuotes:csharp": "#D8D8D8",
-            "xmlDocCommentAttributeValue:csharp": "#D8D8D8"
+            "xmlDocCommentName:csharp": "#9ab2e4",
+            "xmlDocCommentDelimiter:csharp": "#9ab2e4",
+            "xmlDocCommentAttributeName:csharp": "#9ab2e4",
+            "xmlDocCommentAttributeQuotes:csharp": "#9ab2e4",
+            "xmlDocCommentAttributeValue:csharp": "#9ab2e4"
         }
     },
     "[csharp]": {

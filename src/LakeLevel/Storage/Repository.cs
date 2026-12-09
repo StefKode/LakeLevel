@@ -9,6 +9,7 @@ public class MeasurementStorage(IDbContextFactory<RepoDbContext> dbContextFactor
 {
     private readonly IDbContextFactory<RepoDbContext> DbContextFactory = dbContextFactory;
 
+    /// <summary> Store new measurement to DB BackEnd </summary>
     public async Task StoreMeasurementAsync(LakeLevelMeasurement measurement, float baseNN,
                                             CancellationToken cancellationToken = default)
     {
@@ -21,9 +22,23 @@ public class MeasurementStorage(IDbContextFactory<RepoDbContext> dbContextFactor
         });
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary> Get all measurements of a specifc age (timeSpan) </summary>
+    public async Task<List<LakeLevelMeasurement>> GetLastMeasurements(TimeSpan timeSpan)
+    {
+        await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+        var criterion = DateTimeOffset.Now - timeSpan;
+
+        // TODO: start with plain list but use streaming later
+        var measurements = await dbContext.Measurements
+                                    .Where(m => m.Time > criterion)
+                                    .Select(m => new LakeLevelMeasurement(m.Level, m.Time))
+                                    .ToListAsync();
+        return measurements;
+    }  
 }
  
-/// <summary> A measurement entry </summary>
+/// <summary> A measurement entry (DB presentation) </summary>
 public class MeasurementEntity
 {
     public int Id{get;set;} 
