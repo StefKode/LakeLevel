@@ -31,3 +31,9 @@ public class SchedulerSettings
     /// <summary>Whether every polling check should trigger a reading.</summary>
     public required bool AlwaysTrigger {get;set;} = false;
 }
+
+/// <summary>Configuration for storage / database type</summary>
+public class StorageSettings
+{
+    public bool UseTestingBackEnd{get;set;} = false; 
+}

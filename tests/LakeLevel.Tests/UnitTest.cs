@@ -1,12 +1,16 @@
 ﻿using System.Globalization;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using System.Net;
 using Moq;
 
 using LakeLevel.Aquisition;
 using LakeLevel.Support;
-using LakeLevel.API;
-using System.Net;
+using LakeLevel.Model;
+using LakeLevel.Storage;
+using Microsoft.EntityFrameworkCore.Internal;
 
 namespace LakeLevel.Tests;
 
@@ -179,7 +183,7 @@ public class UnitTests
                                    Time: DateTimeOffset.Now);
 
           // Mock LakeLevel service
-          var service = new Mock<ILakeLevelService>();
+          var service = new Mock<ILakeLevelModel>();
           service.SetupGet(s => s.Measurement).Returns(isNull?null:expected);
 
           // Mock WebServer and API
@@ -240,8 +244,14 @@ public class UnitTests
                }
           };
 
-          // API / Service
-          var service = new LakeLevelService();
+          // API
+          var service = new LakeLevelModel();
+
+          //Storage
+          var dbOpts = new DbContextOptionsBuilder<RepoDbContext>()
+                              .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+          var dbContext = new PooledDbContextFactory<RepoDbContext>(dbOpts);
+          var store = new MeasurementStorage(dbContext);
 
           // Settings
           var sched_opt = Options.Create(new SchedulerSettings
@@ -257,7 +267,8 @@ public class UnitTests
                                                        waterLevelParser, 
                                                        webReader, 
                                                        scheduler,
-                                                       service);
+                                                       service,
+                                                       store);
 
           await monitoringService.StartAsync(CancellationToken.None);
           await readingReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));

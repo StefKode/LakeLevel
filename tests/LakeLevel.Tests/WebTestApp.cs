@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 
 using LakeLevel.API;
+using LakeLevel.Model;
 
 namespace LakeLevel.Tests;
 
@@ -10,7 +11,7 @@ class TestWebServer : IAsyncDisposable
     private readonly WebApplication app;
     public readonly LakeLevelAPI api;
 
-    public TestWebServer(ILakeLevelService service)
+    public TestWebServer(ILakeLevelModel service)
     {
         var builder = WebApplication.CreateBuilder();
 

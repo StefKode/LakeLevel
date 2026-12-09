@@ -1,0 +1,25 @@
+using LakeLevel.Model;
+
+namespace LakeLevel.API;
+
+/// <summary>Registers the lake-level HTTP endpoint.</summary>
+class LakeLevelAPI
+{
+    /// <summary>Maps the endpoint to the supplied service.</summary>
+    public LakeLevelAPI(WebApplication app, ILakeLevelModel model)
+    {
+        app.MapGet(Uri("lakelevel"), () => 
+        {
+            // use a snapshot to prevent race conditions
+            var measurement = model.Measurement;
+            return measurement is null ? Results.NotFound() : Results.Ok(measurement);
+        });
+    }
+
+    /// <summary>Builds a path under the API prefix.</summary>
+    private static string Uri(string uri)
+    {
+        return "/api/" + uri;
+    }
+
+}

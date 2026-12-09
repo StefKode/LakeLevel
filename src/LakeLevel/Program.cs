@@ -1,7 +1,11 @@
-﻿using LakeLevel;
+﻿using Microsoft.EntityFrameworkCore;
+
+using LakeLevel;
 using LakeLevel.Aquisition;
 using LakeLevel.Support;
 using LakeLevel.API;
+using LakeLevel.Storage;
+using LakeLevel.Model;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +20,9 @@ builder.Services.Configure<PushoverSettings>(
 builder.Services.Configure<SchedulerSettings>(
     builder.Configuration.GetSection("SchedulerSettings"));
 
+builder.Services.Configure<StorageSettings>(
+    builder.Configuration.GetSection("StorageSettings"));
+
 // Application components
 
 // register application classes to use them
@@ -23,7 +30,24 @@ builder.Services.AddSingleton<WaterLevel>();
 builder.Services.AddSingleton<WaterParser>();
 builder.Services.AddSingleton<WebReader>();
 builder.Services.AddSingleton<Pushover>();
-builder.Services.AddSingleton<LakeLevelService>();
+builder.Services.AddSingleton<LakeLevelModel>();
+builder.Services.AddDbContextFactory<RepoDbContext>((services, options) =>
+{
+    var logger = services.GetRequiredService<ILogger<Program>>();
+    if (builder.Configuration.GetSection("StorageSettings").
+                                Get<StorageSettings>()?.UseTestingBackEnd ?? 
+                                    throw new InvalidOperationException("StorageSettings issing"))
+    {
+        options.UseInMemoryDatabase("LakeLevel");
+        logger.LogInformation("Enabled In-Memory DB for testing");
+    }
+    else
+    {
+        options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres"));
+        logger.LogInformation("Enabled Postresql DB");
+    } 
+});
+builder.Services.AddSingleton<MeasurementStorage>();
 
 // register helper classes
 builder.Services.AddSingleton<HttpClient>();
@@ -40,7 +64,7 @@ await using var app = builder.Build();
 //register endpoints
 var api = new LakeLevelAPI(
     app, 
-    app.Services.GetRequiredService<LakeLevelService>());
+    app.Services.GetRequiredService<LakeLevelModel>());
 
 await app.RunAsync();
 

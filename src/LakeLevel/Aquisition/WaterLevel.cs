@@ -8,7 +8,7 @@ namespace LakeLevel.Aquisition;
 /// <summary>Converts measured elevation to a level relative to the configured base.</summary>
 class WaterLevel(ILogger<WaterLevel> logger, IOptions<WaterLevelSource> options)
 {
-    private readonly float BaseLevel = options.Value.BaseLevel_NN;
+    public readonly float BaseLevel = options.Value.BaseLevel_NN;
 
     /// <summary>Returns the relative level rounded to one decimal place.</summary>
     public float GetLevel(float level_over_nn)

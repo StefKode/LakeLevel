@@ -1,5 +1,5 @@
 
-namespace LakeLevel.API;
+namespace LakeLevel.Model;
 
 /// <summary>A water-level reading and its timestamp.</summary>
 /// <param name="Level">The level relative to the configured base.</param>
@@ -9,7 +9,7 @@ public sealed record LakeLevelMeasurement (
     DateTimeOffset Time
 );
 
-public interface ILakeLevelService
+public interface ILakeLevelModel
 {
 
     LakeLevelMeasurement? Measurement {get;}
@@ -17,7 +17,7 @@ public interface ILakeLevelService
 } 
 
 /// <summary>Holds the latest water-level measurement.</summary>
-class LakeLevelService : ILakeLevelService
+class LakeLevelModel : ILakeLevelModel
 {
     private LakeLevelMeasurement? measurement;
 
@@ -36,26 +36,4 @@ class LakeLevelService : ILakeLevelService
     {
         Measurement = new LakeLevelMeasurement(Level:Level, Time:Time);
     }
-}
-
-/// <summary>Registers the lake-level HTTP endpoint.</summary>
-class LakeLevelAPI
-{
-    /// <summary>Maps the endpoint to the supplied service.</summary>
-    public LakeLevelAPI(WebApplication app, ILakeLevelService service)
-    {
-        app.MapGet(Uri("lakelevel"), () => 
-        {
-            // use a snapshot to prevent race conditions
-            var measurement = service.Measurement;
-            return measurement is null ? Results.NotFound() : Results.Ok(measurement);
-        });
-    }
-
-    /// <summary>Builds a path under the API prefix.</summary>
-    private static string Uri(string uri)
-    {
-        return "/api/" + uri;
-    }
-
 }
