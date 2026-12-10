@@ -26,10 +26,10 @@ Use the VS Code task `Coverage: Full Workflow` to run the tests and open the HTM
 
 The report opens as an HTML file in VS Code. Use the HTML Preview extension to display the rendered report.
 
-To run tests with individual results in a terminal, use:
+To run tests with individual results in a terminal, from `tests/LakeLevel.Tests` use:
 
 ```sh
-dotnet test --tl:off --logger "console;verbosity=normal"
+dotnet test
 ```
 
-Disabling the .NET terminal logger avoids duplicate test messages when using the VSTest console logger.
+The test project's run settings enable normal console verbosity. Its `Directory.Build.rsp` requests that the .NET terminal logger be disabled, but this may not be sufficient in every terminal. If test output is missing, use `MSBUILDTERMINALLOGGER=off dotnet test` or pass `--tl:off` explicitly. Setting `MSBUILDTERMINALLOGGER=off` in your shell also affects other MSBuild-based commands.
