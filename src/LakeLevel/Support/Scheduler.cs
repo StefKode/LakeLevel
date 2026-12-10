@@ -37,7 +37,7 @@ class Scheduler(IOptions<SchedulerSettings> settings,
     } 
 
     /// <summary>Waits for the configured polling interval.</summary>
-    public async Task WaitAsync(CancellationToken cancellationToken)
+    public async Task WaitAsync(CancellationToken cancellationToken = default)
     {
         await Task.Delay(TimeSpan.FromSeconds(PollingInterval_s), timeProvider, cancellationToken);
     } 
