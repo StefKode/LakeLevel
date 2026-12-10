@@ -50,7 +50,7 @@ class MonitoringService(ILogger<MonitoringService> logger,
                 }
                 logger.LogInformation("The waterlevel is {Level}", level.ToString());
             }
-            await Schedule.WaitAsync();
+            await Schedule.WaitAsync(stoppingToken);
         }
     }
 }
