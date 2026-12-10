@@ -297,7 +297,7 @@ public class UnitTests
           // Evaluate
           Assert.Equal(HttpStatusCode.OK, response.StatusCode);
           var actual = await response.Content.ReadFromJsonAsync<LakeLevelMeasurement>();
-          Assert.NotEqual((LakeLevelMeasurement?)null, actual);
+          Assert.NotNull(actual);
           Assert.Equal(targetValue, actual.Level);
     }  
 
