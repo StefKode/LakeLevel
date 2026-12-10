@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
 using LakeLevel.Model;
+using System.Runtime.CompilerServices;
 
 namespace LakeLevel.Storage;
 
@@ -24,19 +25,27 @@ public class MeasurementStorage(IDbContextFactory<RepoDbContext> dbContextFactor
     }
 
     /// <summary> Get all measurements of a specifc age (timeSpan) </summary>
-    public async Task<List<LakeLevelMeasurement>> GetLastMeasurements(TimeSpan timeSpan,
-                                                    CancellationToken cancellationToken)
+    public async IAsyncEnumerable<LakeLevelMeasurement> GetLastMeasurements(TimeSpan timeSpan,
+                                      [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);
         var criterion = DateTimeOffset.Now - timeSpan;
 
+        // Query
+        var measurements = dbContext.Measurements
+                                    .AsNoTracking()                  // dont cache data in context
+                                    .Where(m => m.Time > criterion)  // time criterion
+                                    .OrderBy(m => m.Time)            // sequence order
+                                    .Select(m => new LakeLevelMeasurement(m.Level, m.Time)); // convert
+ 
         // TODO: start with plain list but use streaming later
-        var measurements = await dbContext.Measurements
-                                    .Where(m => m.Time > criterion)
-                                    .Select(m => new LakeLevelMeasurement(m.Level, m.Time))
-                                    .ToListAsync(cancellationToken);
-        return measurements;
-    }  
+        await foreach (var measurement in measurements
+                                    .AsAsyncEnumerable()
+                                    .WithCancellation(cancellationToken))
+        {
+            yield return measurement;
+        }
+    } 
 }
  
 /// <summary> A measurement entry (DB presentation) </summary>
