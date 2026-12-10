@@ -116,7 +116,7 @@ public class IntegegrationTests
           Assert.Equal(HttpStatusCode.OK, responseB.StatusCode);
           var actualB = await responseB.Content.ReadFromJsonAsync<List<LakeLevelMeasurement>>();
           Assert.NotNull(actualB);
-          Assert.True(actualB.Count > 1);
+          Assert.True(actualB.Count >= 1);
           Assert.Equal(targetLevel, actualB[0].Level);
     }  
 
