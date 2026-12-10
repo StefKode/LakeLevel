@@ -16,9 +16,9 @@ class LakeLevelAPI
             return measurement is null ? Results.NotFound() : Results.Ok(measurement);
         });
 
-        app.MapGet(Uri("last-values"), () => 
+        app.MapGet(Uri("last-values"), (CancellationToken cancelToken) => 
         {
-            return store.GetLastMeasurements(TimeSpan.FromHours(24));
+            return store.GetLastMeasurements(TimeSpan.FromHours(24), cancelToken);
         });
     }
 

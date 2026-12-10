@@ -186,8 +186,15 @@ public class UnitTests
           var service = new Mock<ILakeLevelModel>();
           service.SetupGet(s => s.Measurement).Returns(isNull?null:expected);
 
+          //Storage
+          var dbOpts = new DbContextOptionsBuilder<RepoDbContext>()
+                              .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+          var dbContext = new PooledDbContextFactory<RepoDbContext>(dbOpts);
+          var store = new MeasurementStorage(dbContext);
+
+
           // Mock WebServer and API
-          await using var app = new TestWebServer(service.Object);
+          await using var app = new TestWebServer(service.Object, store);
           await app.StartAppAsync();
           using var client = app.GetTestClient();
 
@@ -280,7 +287,7 @@ public class UnitTests
           // Add REST API Test with the existing setup
 
           // Mock WebServer and API
-          await using var app = new TestWebServer(service);
+          await using var app = new TestWebServer(service, store);
           await app.StartAppAsync();
           using var client = app.GetTestClient();
 
