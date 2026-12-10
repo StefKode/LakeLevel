@@ -2,27 +2,54 @@ using Microsoft.Extensions.DependencyInjection;
 
 using LakeLevel.Storage;
 using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 
 namespace LakeLevel.Tests.Storage;
 
 public class StorageUnitTests
 {
-   [Fact]
-   public void StorageExtension_Test()
+   [Theory(DisplayName = "StorageExtension")]
+   [InlineData (true, true)]
+   [InlineData (true, false)]
+   [InlineData (false, true)]
+   public void StorageExtension_Test(bool hasSetting, bool useTestBackEnd)
    {
-        Assert.Equal(1, 1);
-        return;
+      var services = new ServiceCollection();
+      services.AddLogging();
 
-        var services = new ServiceCollection();
-        var configVirtFile = new Dictionary<string, string>
+      string breakStr = hasSetting ? "" : "_breakIt";
+      var configVirtFile = new Dictionary<string, string?>
         {
-           {"StorageSettings:UseTestingBackEnd", "true"}
-        }; 
+           {"StorageSetti" + breakStr + "ngs:UseTestingBackEnd", useTestBackEnd.ToString()}
+        };
 
-        var config = new ConfigurationBuilder()
-                            .AddInMemoryCollection()
-                            .Build();
-        services.AddLakeLevelStorage(config);
-        Assert.Equal(1, 0);
-   }  
+      var config = new ConfigurationBuilder()
+                          .AddInMemoryCollection(configVirtFile)
+                          .Build();
+      
+      if (hasSetting)
+      {
+         services.AddLakeLevelStorage(config);
+      }
+      else
+      {
+         Assert.Throws<InvalidOperationException>( () =>
+            services.AddLakeLevelStorage(config)
+         );
+         return;
+      } 
+
+      var provider = services.BuildServiceProvider();
+
+      var factory = provider.GetRequiredService<IDbContextFactory<RepoDbContext>>();
+      var dbContext = factory.CreateDbContext();
+      if (useTestBackEnd)
+      {
+         Assert.True(dbContext.Database.IsInMemory());
+      }
+      else
+      {
+         Assert.True(dbContext.Database.IsNpgsql());
+      } 
+   }
 }

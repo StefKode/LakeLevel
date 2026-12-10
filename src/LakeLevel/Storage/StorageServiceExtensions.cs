@@ -16,7 +16,7 @@ public static class StorageServiceExtensions
     {
         var useTestBackEnd =  configuration.GetSection("StorageSettings").
                         Get<StorageSettings>()?.UseTestingBackEnd ?? 
-                            throw new InvalidOperationException("StorageSettings issing");
+                            throw new InvalidOperationException("StorageSettings missing");
         
         services.AddDbContextFactory<RepoDbContext>((services, options) =>
         {
