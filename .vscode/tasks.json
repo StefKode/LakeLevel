@@ -43,6 +43,7 @@
       "command": "dotnet",
       "args": [
         "test",
+        "--tl:off",
         "--collect:XPlat Code Coverage",
         "--results-directory",
         "tests/_testResults",

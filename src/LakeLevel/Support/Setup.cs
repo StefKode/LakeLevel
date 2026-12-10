@@ -13,6 +13,7 @@ public class PushoverSettings
 }
 
 /// <summary>Configuration for the water-level source and reference elevation.</summary>
+[ExcludeFromCodeCoverage]
 public class WaterLevelSource
 {
     /// <summary>URL of the source page.</summary>
@@ -33,6 +34,7 @@ public class SchedulerSettings
 }
 
 /// <summary>Configuration for storage / database type</summary>
+[ExcludeFromCodeCoverage]
 public class StorageSettings
 {
     public bool UseTestingBackEnd{get;set;} = false; 

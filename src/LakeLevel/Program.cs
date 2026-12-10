@@ -31,23 +31,7 @@ builder.Services.AddSingleton<WaterParser>();
 builder.Services.AddSingleton<WebReader>();
 builder.Services.AddSingleton<Pushover>();
 builder.Services.AddSingleton<LakeLevelModel>();
-builder.Services.AddDbContextFactory<RepoDbContext>((services, options) =>
-{
-    var logger = services.GetRequiredService<ILogger<Program>>();
-    if (builder.Configuration.GetSection("StorageSettings").
-                                Get<StorageSettings>()?.UseTestingBackEnd ?? 
-                                    throw new InvalidOperationException("StorageSettings issing"))
-    {
-        options.UseInMemoryDatabase("LakeLevel");
-        logger.LogInformation("Enabled In-Memory DB for testing");
-    }
-    else
-    {
-        options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres"));
-        logger.LogInformation("Enabled Postresql DB");
-    } 
-});
-builder.Services.AddSingleton<MeasurementStorage>();
+builder.Services.AddLakeLevelStorage(builder.Configuration);
 
 // register helper classes
 builder.Services.AddSingleton<HttpClient>();

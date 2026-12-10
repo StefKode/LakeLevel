@@ -25,3 +25,11 @@ For this project I have disabled any AI completion in vscode! I use copilot and 
 Use the VS Code task `Coverage: Full Workflow` to run the tests and open the HTML coverage report. The report generation task restores the locally configured ReportGenerator tool automatically. To restore it manually, run `dotnet tool restore` from the repository root.
 
 The report opens as an HTML file in VS Code. Use the HTML Preview extension to display the rendered report.
+
+To run tests with individual results in a terminal, use:
+
+```sh
+dotnet test --tl:off --logger "console;verbosity=normal"
+```
+
+Disabling the .NET terminal logger avoids duplicate test messages when using the VSTest console logger.

@@ -49,6 +49,7 @@ public class MeasurementStorage(IDbContextFactory<RepoDbContext> dbContextFactor
 }
  
 /// <summary> A measurement entry (DB presentation) </summary>
+[System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 public class MeasurementEntity
 {
     public int Id{get;set;} 
