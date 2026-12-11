@@ -34,5 +34,4 @@ jobs:
             -c ${{ inputs.configuration }} \
             -p:Version="${{ inputs.version }}" \
             -p:InformationalVersion="${{ inputs.full-version }}" \
-            -p:IncludeSourceRevisionInInformationalVersion=false \
-            --logger "console;verbosity=normal" 
+            -p:IncludeSourceRevisionInInformationalVersion=false 
