@@ -1,5 +1,5 @@
-[![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/build.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/build.yml)
-[![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/test.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/test.yml)
+[![Build](https://github.com/StefKode/LakeLevel/actions/workflows/pipeline-build.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/pipeline-build.yml)
+[![Test](https://github.com/StefKode/LakeLevel/actions/workflows/pipeline-test.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/pipeline-test.yml)
 [![Coverage](https://stefkode.github.io/LakeLevel/badge_combined.svg)](https://stefkode.github.io/LakeLevel/)
 
 # LakeLevel
