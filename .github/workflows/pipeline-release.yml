@@ -28,6 +28,10 @@ jobs:
 
   test:
     needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/template-test.yml
   
   upload:
