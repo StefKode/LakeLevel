@@ -28,13 +28,25 @@ runs:
 
     - name: Publish container
       shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        FULL_VERSION: ${{ inputs.full-version }}
+        REGISTRY: ${{ inputs.registry }}
+        REPOSITORY_OWNER: ${{ github.repository_owner }}
       run: |
+        IMAGE_TAG="${VERSION//+/_}"
+        if [[ ! "$IMAGE_TAG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
+          echo "::error::Version '$VERSION' cannot be represented as a container image tag."
+          exit 1
+        fi
+
+        echo "Publishing container with tag $IMAGE_TAG"
         dotnet publish src/LakeLevel/LakeLevel.csproj \
           -c Release \
           /t:PublishContainer \
-          -p:Version="${{ inputs.version }}" \
-          -p:InformationalVersion="${{ inputs.full-version }}" \
+          -p:Version="$VERSION" \
+          -p:InformationalVersion="$FULL_VERSION" \
           -p:IncludeSourceRevisionInInformationalVersion=false \
-          -p:ContainerRegistry="${{ inputs.registry }}" \
-          -p:ContainerRepository="${{ github.repository_owner }}/lakelevel" \
-          -p:ContainerImageTag="${{ inputs.version }}"
+          -p:ContainerRegistry="$REGISTRY" \
+          -p:ContainerRepository="${REPOSITORY_OWNER,,}/lakelevel" \
+          -p:ContainerImageTag="$IMAGE_TAG"
