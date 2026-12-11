@@ -1,0 +1,28 @@
+name: Determine version
+description: Determine application version from Git metadata
+
+outputs:
+  version:
+    description: Application version
+    value: ${{ steps.determine.outputs.version }}
+  full-version:
+    description: Application version including Git commit hash
+    value: ${{ steps.determine.outputs.full-version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Determine version
+      id: determine
+      shell: bash
+      run: |
+        SHORT_SHA="${GITHUB_SHA:0:8}"
+
+        if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+          VERSION="${GITHUB_REF_NAME#v}"
+        else
+          VERSION="0.0.0-dev"
+        fi
+
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        echo "full-version=${VERSION}+${SHORT_SHA}" >> "$GITHUB_OUTPUT"

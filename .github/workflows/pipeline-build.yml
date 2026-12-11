@@ -1,0 +1,13 @@
+name: Build
+run-name: Build
+
+on:
+  push:
+    branches:
+      # exclude tag-pushes
+      - '**'
+  pull_request:
+
+jobs:
+  build:
+    uses: ./.github/workflows/template-build.yml

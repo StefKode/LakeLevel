@@ -1,0 +1,38 @@
+name: Build Workflow
+
+on:
+  workflow_call:
+    inputs:
+        version:
+          default: 0.0.0-dev
+          required: false
+          type: string
+        full-version:
+          default: 0.0.0-dev+local
+          required: false
+          type: string
+        configuration:
+          default: Release
+          type: string
+
+jobs:
+  build-workflow:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Dotnet 11.x
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.x
+
+      - name: Build
+        run: |
+          dotnet build \
+            -c ${{ inputs.configuration }} \
+            -p:Version="${{ inputs.version }}" \
+            -p:InformationalVersion="${{ inputs.full-version }}" \
+            -p:IncludeSourceRevisionInInformationalVersion=false \
+            --logger "console;verbosity=normal" 

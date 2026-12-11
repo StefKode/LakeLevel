@@ -1,9 +1,10 @@
-name: Test
-run-name: Test
-on: [push]
+name: Test Workflow
+
+on:
+  workflow_call:
 
 jobs:
-  test:
+  test-workflow:
     runs-on: ubuntu-latest
 
     steps:
@@ -14,12 +15,6 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.x
-
-      - name: Display dotnet version
-        run: dotnet --version
-
-      - name: Build Project
-        run: dotnet build
 
       - name: Test Project
         run: dotnet test --collect:"XPlat Code Coverage" --results-directory tests/_testResults
@@ -41,7 +36,7 @@ jobs:
           path: tests/_coverage
 
   deploy-coverage:
-    needs: test
+    needs: test-workflow
 
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

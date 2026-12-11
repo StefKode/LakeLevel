@@ -1,0 +1,40 @@
+name: Upload to Container Registry
+
+inputs:
+  version:
+    description: Application version
+    required: true
+  full-version:
+    description: Application version including Git commit hash
+    required: true
+  registry:
+    description: Container registry host
+    required: true
+  username:
+    description: Container registry username
+    required: true
+  password:
+    description: Container registry password
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Log in to Container Registry
+      shell: bash
+      env:
+        REGISTRY_PASSWORD: ${{ inputs.password }}
+      run: echo "$REGISTRY_PASSWORD" | docker login "${{ inputs.registry }}" -u "${{ inputs.username }}" --password-stdin
+
+    - name: Publish container
+      shell: bash
+      run: |
+        dotnet publish src/LakeLevel/LakeLevel.csproj \
+          -c Release \
+          /t:PublishContainer \
+          -p:Version="${{ inputs.version }}" \
+          -p:InformationalVersion="${{ inputs.full-version }}" \
+          -p:IncludeSourceRevisionInInformationalVersion=false \
+          -p:ContainerRegistry="${{ inputs.registry }}" \
+          -p:ContainerRepository="${{ github.repository_owner }}/lakelevel" \
+          -p:ContainerImageTag="${{ inputs.version }}"
