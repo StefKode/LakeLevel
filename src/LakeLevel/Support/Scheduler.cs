@@ -2,9 +2,15 @@ using Microsoft.Extensions.Options;
 
 using LakeLevel.Support;
 
+public interface IScheduler
+{
+    bool CheckTrigger();
+    Task WaitAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>Checks the configured reading time and controls polling delays.</summary>
 class Scheduler(IOptions<SchedulerSettings> settings,
-                TimeProvider timeProviderRef)
+                TimeProvider timeProviderRef): IScheduler
 {
     private readonly TimeOnly TriggerT = TimeOnly.ParseExact(settings.Value.ReadingAt, "HH:mm:ss");
     private readonly int PollingInterval_s = settings.Value.SchedulerResolution_s;

@@ -36,7 +36,7 @@ builder.Services.AddLakeLevelStorage(builder.Configuration);
 // register helper classes
 builder.Services.AddSingleton<HttpClient>();
 builder.Services.AddSingleton<IHttpClient, HttpClientAdapter>();
-builder.Services.AddSingleton<Scheduler>();
+builder.Services.AddSingleton<IScheduler, Scheduler>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 // Application execution

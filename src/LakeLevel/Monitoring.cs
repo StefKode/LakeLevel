@@ -9,14 +9,14 @@ class MonitoringService(ILogger<MonitoringService> logger,
                         WaterLevel waterLevel,
                         WaterParser waterParser,
                         WebReader webReader,
-                        Scheduler scheduler,
+                        IScheduler scheduler,
                         LakeLevelModel LLmodel,
                         MeasurementStorage storage) : BackgroundService
 {
     private readonly WaterLevel waterlevel = waterLevel;
     private readonly WaterParser waterParser = waterParser;
     private readonly WebReader webReader = webReader;
-    private readonly Scheduler Schedule = scheduler;
+    private readonly IScheduler Schedule = scheduler;
     private readonly LakeLevelModel model = LLmodel;
     private readonly MeasurementStorage store = storage;
 

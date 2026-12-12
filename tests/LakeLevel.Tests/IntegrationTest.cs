@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using System.Net;
+using Moq;
 
 using LakeLevel.Aquisition;
 using LakeLevel.Support;
@@ -38,9 +39,6 @@ public class IntegegrationTests
           var waterLevelParser = new WaterParser();
 
           // WebReader
-          //Console.WriteLine($"Uhr: <b> {valueNN_str} </b> m NN");
-          //Console.WriteLine(targetLevel);
-
           var httpMock = new HttpMock { MockedResponse = $"Uhr: <b> {valueNN_str} </b> m NN"};
           var webReader = new WebReader(options, httpMock);
 
@@ -54,7 +52,7 @@ public class IntegegrationTests
                evalCount++;
                // Stop waiting for the reading after four logs so the assertion can report failure.
                // else it returns after receiving the correct message
-               if ((evalCount > 3) || message.Contains("22,1"))
+               if ((evalCount > 3) || message.Contains($"{targetLevel:F1}"))
                {
                     readingReceived.SetResult();
                }
@@ -76,19 +74,36 @@ public class IntegegrationTests
                SchedulerResolution_s = 1,
                AlwaysTrigger = true
           });
-          var scheduler = new Scheduler(sched_opt, TimeProvider.System);
+          
+          // For testing cancellelation
+          var cts = new CancellationTokenSource();
+
+          // Scheduler
+          var scheduler = new Mock<Scheduler>(sched_opt);
+          // immediately cancel the CancellationToken
+          scheduler.Setup(m => m.WaitAsync(It.IsAny<CancellationToken>()))
+                    .Returns(() =>
+                    {
+                         // at first round, cancel the task
+                         cts.Cancel();
+                         return Task.CompletedTask;
+                    }
+          );
+          // use the real implementation for CheckTrigger
+          scheduler.Setup(m => m.CheckTrigger()).CallBase();
+
           // Component under test
           var monitoringService = new MonitoringService(logger, 
                                                        waterLevel, 
                                                        waterLevelParser, 
                                                        webReader, 
-                                                       scheduler,
+                                                       scheduler.Object,
                                                        service,
                                                        store);
 
-          await monitoringService.StartAsync(CancellationToken.None);
+          await monitoringService.StartAsync(cts.Token);
           await readingReceived.Task.WaitAsync(TimeSpan.FromSeconds(10));
-          await monitoringService.StopAsync(CancellationToken.None);
+          await monitoringService.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(10));
 
           // use float variable to match CultureInfo with logging entry
           Assert.Contains(logger.Entries, e => e.Message.Contains($"{targetLevel:F1}"));
