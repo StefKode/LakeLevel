@@ -1,0 +1,59 @@
+name: Release
+run-name: Release ${{ github.ref_name }}
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.determine.outputs.version }}
+      full-version: ${{ steps.determine.outputs.full-version }}
+
+    steps:
+      - uses: actions/checkout@v6
+      - name: Determine Version
+        id: determine
+        uses: ./.github/actions/determine-version
+
+  build:
+    needs: prepare
+    uses: ./.github/workflows/template-build.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+      full-version: ${{ needs.prepare.outputs.full-version }}
+
+  test:
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/template-test.yml
+  
+  upload:
+    needs: [prepare, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Dotnet 11.x
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.x
+
+      - name: Publish container
+        uses: ./.github/actions/upload-docker
+        with:
+          version: ${{ needs.prepare.outputs.version }}
+          full-version: ${{ needs.prepare.outputs.full-version }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
