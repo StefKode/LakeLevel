@@ -1,5 +1,5 @@
-[![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/build.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/build.yml)
-[![LakeLevel](https://github.com/StefKode/LakeLevel/actions/workflows/test.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/test.yml)
+[![Build](https://github.com/StefKode/LakeLevel/actions/workflows/pipeline-build.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/pipeline-build.yml)
+[![Test](https://github.com/StefKode/LakeLevel/actions/workflows/pipeline-test.yml/badge.svg)](https://github.com/StefKode/LakeLevel/actions/workflows/pipeline-test.yml)
 [![Coverage](https://stefkode.github.io/LakeLevel/badge_combined.svg)](https://stefkode.github.io/LakeLevel/)
 
 # LakeLevel
@@ -33,3 +33,7 @@ dotnet test
 ```
 
 The test project's run settings enable normal console verbosity. Its `Directory.Build.rsp` requests that the .NET terminal logger be disabled, but this may not be sufficient in every terminal. If test output is missing, use `MSBUILDTERMINALLOGGER=off dotnet test` or pass `--tl:off` explicitly. Setting `MSBUILDTERMINALLOGGER=off` in your shell also affects other MSBuild-based commands.
+
+## Container releases
+
+Release tags publish to `ghcr.io/<owner>/lakelevel`. In container image tags, the `+` separating SemVer build metadata is replaced with `_`: for example, `v0.1.0-dev+r1` produces `0.1.0-dev_r1`. The application version retains the original `+`.
