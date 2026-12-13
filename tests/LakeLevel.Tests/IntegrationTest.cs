@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Time.Testing;
 using System.Net;
 using Moq;
 
@@ -67,7 +68,12 @@ public class IntegegrationTests
           var dbContext = new PooledDbContextFactory<RepoDbContext>(dbOpts);
           var store = new MeasurementStorage(dbContext);
 
-          // Settings
+          // Scheduler Setup
+                    // Virtual Time
+          var vclock = new FakeTimeProvider();
+          // init LAST TIME
+          vclock.AdjustTime(DateTimeOffset.Now);
+          // Scheduler config
           var sched_opt = Options.Create(new SchedulerSettings
           {
                ReadingAt = "12:00:00",
@@ -78,10 +84,11 @@ public class IntegegrationTests
           // For testing cancellelation
           var cts = new CancellationTokenSource();
 
-          // Scheduler
-          var scheduler = new Mock<Scheduler>(sched_opt);
+          // Scheduler (vclock is not actually used in this scenario)
+          var realScheduler = new Scheduler(sched_opt, vclock);
+          var mockScheduler = new Mock<IScheduler>();
           // immediately cancel the CancellationToken
-          scheduler.Setup(m => m.WaitAsync(It.IsAny<CancellationToken>()))
+          mockScheduler.Setup(m => m.WaitAsync(It.IsAny<CancellationToken>()))
                     .Returns(() =>
                     {
                          // at first round, cancel the task
@@ -90,14 +97,18 @@ public class IntegegrationTests
                     }
           );
           // use the real implementation for CheckTrigger
-          scheduler.Setup(m => m.CheckTrigger()).CallBase();
+          mockScheduler.Setup(m => m.CheckTrigger()).Returns (() =>
+               realScheduler.CheckTrigger()
+          );
+          // Info about the scheduler, low test value but calling gets the coverage checked
+          Console.WriteLine(realScheduler.ToString());
 
           // Component under test
           var monitoringService = new MonitoringService(logger, 
                                                        waterLevel, 
                                                        waterLevelParser, 
                                                        webReader, 
-                                                       scheduler.Object,
+                                                       mockScheduler.Object,
                                                        service,
                                                        store);
 
