@@ -10,6 +10,9 @@ using LakeLevel.Storage;
 using LakeLevel.Support;
 using Microsoft.Extensions.DependencyInjection;
 
+/// <summary>
+/// Hosts API endpoints in an in-memory test server with configurable services.
+/// </summary>
 namespace LakeLevel.Tests.API;
 
 // exclude log source from AspNet logs

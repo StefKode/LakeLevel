@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 using LakeLevel.Support;
 
+/// <summary>
+/// Registers the configured database provider and measurement storage service.
+/// </summary>
 namespace LakeLevel.Storage;
 
 /// <summary> Constructs the Storage BackEnd and Access Object </summary>

@@ -4,6 +4,9 @@ using LakeLevel.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 
+/// <summary>
+/// Verifies database-provider selection and storage-service registration.
+/// </summary>
 namespace LakeLevel.Tests.Storage;
 
 public class StorageUnitTests

@@ -14,6 +14,9 @@ using LakeLevel.Storage;
 using LakeLevel.Tests.Mocks;
 using LakeLevel.Tests.API;
 
+/// <summary>
+/// Exercises the monitoring pipeline, persisted readings, and API responses together.
+/// </summary>
 namespace LakeLevel.Tests;
 
 /// <summary>Integration Tests</summary>

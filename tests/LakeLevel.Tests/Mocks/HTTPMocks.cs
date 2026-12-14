@@ -1,5 +1,8 @@
 using LakeLevel.Aquisition;
 
+/// <summary>
+/// Provides HTTP client and message-handler doubles for acquisition tests.
+/// </summary>
 namespace LakeLevel.Tests.Mocks;
 
 /// <summary>Returns a configurable response without making an HTTP request.</summary>

@@ -5,6 +5,9 @@ using LakeLevel.Support;
 
 using LakeLevel.Tests.Mocks;
 
+/// <summary>
+/// Tests water-level conversion, source-page parsing, and HTTP reading components.
+/// </summary>
 namespace LakeLevel.Tests.Aquisition;
 
 /// <summary>Tests water-level acquisition.</summary>

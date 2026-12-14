@@ -2,6 +2,9 @@ using Microsoft.Extensions.Options;
 
 using LakeLevel.Support;
 
+/// <summary>
+/// Defines the contract for checking scheduled triggers and waiting between polls.
+/// </summary>
 public interface IScheduler
 {
     bool CheckTrigger();

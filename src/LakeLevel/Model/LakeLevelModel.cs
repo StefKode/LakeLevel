@@ -1,4 +1,6 @@
-
+/// <summary>
+/// Defines the latest-reading model and the measurement data it exposes.
+/// </summary>
 namespace LakeLevel.Model;
 
 /// <summary>A water-level reading and its timestamp.</summary>

@@ -3,6 +3,9 @@ using Microsoft.Extensions.Logging;
 
 using LakeLevel.Support;
 
+/// <summary>
+/// Converts a measured elevation into a level relative to the configured base.
+/// </summary>
 namespace LakeLevel.Aquisition;
 
 /// <summary>Converts measured elevation to a level relative to the configured base.</summary>

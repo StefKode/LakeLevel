@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
+/// <summary>
+/// Extracts application version information from assembly metadata.
+/// </summary>
 namespace LakeLevel.Support;
 
 public sealed record VersionInfo (

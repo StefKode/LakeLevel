@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
+/// <summary>
+/// Parses a water-level elevation from the source page's localized text.
+/// </summary>
 namespace LakeLevel.Aquisition;
 
 /// <summary>Extracts a water-level elevation from a source page.</summary>

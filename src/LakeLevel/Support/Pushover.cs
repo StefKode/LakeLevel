@@ -1,4 +1,7 @@
 
+/// <summary>
+/// Provides the placeholder entry point for sending Pushover notifications.
+/// </summary>
 namespace LakeLevel.Support;
 using System.Diagnostics.CodeAnalysis;
 

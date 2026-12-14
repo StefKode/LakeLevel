@@ -2,6 +2,9 @@ using LakeLevel.Aquisition;
 using LakeLevel.Model;
 using LakeLevel.Storage;
 
+/// <summary>
+/// Runs the scheduled acquisition, conversion, publication, and storage of water-level readings.
+/// </summary>
 namespace LakeLevel;
 
 /// <summary>Periodically reads and publishes water-level measurements.</summary>

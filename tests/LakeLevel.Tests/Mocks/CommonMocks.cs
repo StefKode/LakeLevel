@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Logging;
 
+/// <summary>
+/// Provides a test logger that captures entries and exposes a logging callback.
+/// </summary>
 namespace LakeLevel.Tests.Mocks;
 
 /// <summary>Records formatted log messages for assertions.</summary>

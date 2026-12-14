@@ -7,6 +7,9 @@ using LakeLevel.Model;
 using LakeLevel.Storage;
 using LakeLevel.Support;
 
+/// <summary>
+/// Verifies the HTTP API's response codes and serialized measurement/version data.
+/// </summary>
 namespace LakeLevel.Tests.API;
 
 /// <summary>API test class</summary>

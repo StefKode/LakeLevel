@@ -3,6 +3,9 @@ using Microsoft.Extensions.Time.Testing;
 
 using LakeLevel.Support;
 
+/// <summary>
+/// Tests scheduler timing and application version extraction.
+/// </summary>
 namespace LakeLevel.Tests.Support;
 
 /// <summary>scheduling.</summary>

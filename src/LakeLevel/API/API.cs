@@ -2,6 +2,9 @@ using LakeLevel.Model;
 using LakeLevel.Storage;
 using LakeLevel.Support;
 
+/// <summary>
+/// Maps the lake-level, recent-measurements, and version HTTP endpoints.
+/// </summary>
 namespace LakeLevel.API;
 
 /// <summary>Registers the lake-level HTTP endpoint.</summary>
