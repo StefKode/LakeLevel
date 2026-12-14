@@ -1,5 +1,6 @@
 using LakeLevel.Model;
 using LakeLevel.Storage;
+using LakeLevel.Support;
 
 namespace LakeLevel.API;
 
@@ -19,6 +20,11 @@ class LakeLevelAPI
         app.MapGet(Uri("last-values"), (CancellationToken cancelToken) => 
         {
             return store.GetLastMeasurements(TimeSpan.FromHours(24), cancelToken);
+        });
+
+        app.MapGet(Uri("version"), (CancellationToken cancelToken) =>
+        {
+            return AppVersion.Get();
         });
     }
 
