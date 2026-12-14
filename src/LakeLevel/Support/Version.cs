@@ -1,4 +1,4 @@
-using System.Configuration.Assemblies;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace LakeLevel.Support;
@@ -10,11 +10,13 @@ public sealed record VersionInfo (
 
 static class AppVersion
 {
-    public static VersionInfo Get()
+    [ExcludeFromCodeCoverage]
+    public static VersionInfo Get(Func<string?>? versionProvider = null)
     {
-        string fullVersion = Assembly.GetEntryAssembly()?
-                            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-                            .InformationalVersion ?? "undefined";
+        versionProvider ??= static () =>  Assembly.GetEntryAssembly()?
+                                    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+                                    .InformationalVersion;
+        var fullVersion = versionProvider() ?? "undefined";
 
         return new VersionInfo(
             Version: fullVersion.Split("+")[0],

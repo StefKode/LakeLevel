@@ -90,4 +90,13 @@ public class SupportUnitTests
           // check task completed
           Assert.True(task.IsCompletedSuccessfully);
      }
+
+    [Theory(DisplayName = "Test Version determination")] 
+    [InlineData("1.2.3-dev+test", "1.2.3-dev")] 
+     public void Version_Test(string fullVersion, string targetVersion)
+     {
+          var version = AppVersion.Get(() => fullVersion);
+          Assert.Equal(version.Version, targetVersion);
+          Assert.Equal(version.FullVersion, fullVersion);
+     } 
 }
