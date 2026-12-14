@@ -26,6 +26,7 @@ builder.Services.Configure<StorageSettings>(
 // Application components
 
 // register application classes to use them
+builder.Services.AddSingleton(AppVersion.Get());
 builder.Services.AddSingleton<WaterLevel>();
 builder.Services.AddSingleton<WaterParser>();
 builder.Services.AddSingleton<WebReader>();

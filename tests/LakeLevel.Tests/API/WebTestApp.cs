@@ -7,6 +7,8 @@ using Microsoft.Extensions.Logging.Console;
 using LakeLevel.API;
 using LakeLevel.Model;
 using LakeLevel.Storage;
+using LakeLevel.Support;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LakeLevel.Tests.API;
 
@@ -34,13 +36,16 @@ class TestWebServer : IAsyncDisposable
     private readonly WebApplication app;
     public readonly LakeLevelAPI api;
 
-    public TestWebServer(ILakeLevelModel service, MeasurementStorage store)
+    public TestWebServer(ILakeLevelModel service, MeasurementStorage store, VersionInfo version)
     {
         var builder = WebApplication.CreateBuilder();
 
         // make logging concise
         builder.Logging.AddConsoleFormatter<MessageOnlyFormatter, ConsoleFormatterOptions>();
         builder.Logging.AddConsole(options => options.FormatterName = "messageOnly");
+
+        // register VersionInfo singleton
+        builder.Services.AddSingleton(version);
 
         // use in-memory network for testing
         builder.WebHost.UseTestServer();

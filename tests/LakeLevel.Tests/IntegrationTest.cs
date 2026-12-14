@@ -121,8 +121,14 @@ public class IntegegrationTests
 
           // Add REST API Test with the existing setup
 
+          // Mock version
+          var version = new VersionInfo (
+               FullVersion: "1.2.3-dev+none",
+               Version: "1.2.3-dev"
+          );
+
           // Mock WebServer and API
-          await using var app = new TestWebServer(service, store);
+          await using var app = new TestWebServer(service, store, version);
           await app.StartAppAsync();
           using var client = app.GetTestClient();
 

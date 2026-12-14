@@ -22,9 +22,10 @@ class LakeLevelAPI
             return store.GetLastMeasurements(TimeSpan.FromHours(24), cancelToken);
         });
 
-        app.MapGet(Uri("version"), (CancellationToken cancelToken) =>
+        // VersionInfo provided by DI
+        app.MapGet(Uri("version"), (VersionInfo version, CancellationToken cancelToken) =>
         {
-            return AppVersion.Get();
+            return version;
         });
     }
 
