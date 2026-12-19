@@ -40,7 +40,7 @@ class MonitoringService(ILogger<MonitoringService> logger,
                 if (waterParser.Parse(page, out float level_nn))
                 {
                     level = waterlevel.GetLevel(level_nn);
-                    model.Update(Level: level, Time: DateTimeOffset.Now);
+                    model.Update(Level: level, Time: DateTimeOffset.UtcNow);
 
                     // work on a copy for consistency
                     var measurement = model.Measurement;

@@ -20,6 +20,8 @@ using LakeLevel.Tests.API;
 namespace LakeLevel.Tests;
 
 /// <summary>Integration Tests</summary>
+[Trait("Env", "Actions")]
+[Trait("Database", "Mocked")]
 public class IntegegrationTests
 {
     /// <summary>Checks that monitoring logs a converted reading from the source.</summary>
@@ -75,7 +77,7 @@ public class IntegegrationTests
                     // Virtual Time
           var vclock = new FakeTimeProvider();
           // init LAST TIME
-          vclock.AdjustTime(DateTimeOffset.Now);
+          vclock.AdjustTime(DateTimeOffset.UtcNow);
           // Scheduler config
           var sched_opt = Options.Create(new SchedulerSettings
           {

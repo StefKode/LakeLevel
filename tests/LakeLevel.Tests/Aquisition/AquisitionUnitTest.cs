@@ -11,6 +11,7 @@ using LakeLevel.Tests.Mocks;
 namespace LakeLevel.Tests.Aquisition;
 
 /// <summary>Tests water-level acquisition.</summary>
+[Trait("Env", "Actions")]
 public class AquisitionUnitTests
 {
      /// <summary>Checks conversion relative to the configured base level.</summary>

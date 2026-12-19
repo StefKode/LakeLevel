@@ -8,7 +8,10 @@ using System.Runtime.CompilerServices;
 /// </summary>
 namespace LakeLevel.Storage;
 
-/// <summary> Main coordination class for measurement storage </summary>
+/// <summary>
+/// Main coordination class for measurement storage
+/// It maps the REST API endpoints to storage or other objects (like version)
+/// </summary>
 public class MeasurementStorage(IDbContextFactory<RepoDbContext> dbContextFactory)
 {
     private readonly IDbContextFactory<RepoDbContext> DbContextFactory = dbContextFactory;
@@ -32,7 +35,7 @@ public class MeasurementStorage(IDbContextFactory<RepoDbContext> dbContextFactor
                                       [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);
-        var criterion = DateTimeOffset.Now - timeSpan;
+        var criterion = DateTimeOffset.UtcNow - timeSpan;
 
         // Query
         var measurements = dbContext.Measurements
@@ -41,7 +44,7 @@ public class MeasurementStorage(IDbContextFactory<RepoDbContext> dbContextFactor
                                     .OrderBy(m => m.Time)            // sequence order
                                     .Select(m => new LakeLevelMeasurement(m.Level, m.Time)); // convert
  
-        // TODO: start with plain list but use streaming later
+        // return stream of measurements
         await foreach (var measurement in measurements
                                     .AsAsyncEnumerable()
                                     .WithCancellation(cancellationToken))

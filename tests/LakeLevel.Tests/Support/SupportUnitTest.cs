@@ -9,6 +9,7 @@ using LakeLevel.Support;
 namespace LakeLevel.Tests.Support;
 
 /// <summary>scheduling.</summary>
+[Trait("Env", "Actions")]
 public class SupportUnitTests
 {
      /// <summary>Checks trigger boundaries against a controlled clock.</summary>
@@ -64,7 +65,7 @@ public class SupportUnitTests
           // Virtual Time
           var vclock = new FakeTimeProvider();
           // init LAST TIME
-          vclock.AdjustTime(DateTimeOffset.Now);
+          vclock.AdjustTime(DateTimeOffset.UtcNow);
 
           // Settings and Scheduler
           var options = Options.Create(new SchedulerSettings

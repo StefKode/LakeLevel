@@ -13,6 +13,7 @@ using LakeLevel.Support;
 namespace LakeLevel.Tests.API;
 
 /// <summary>API test class</summary>
+[Trait("Env", "Actions")]
 public class APIUnitTests
 {
      [Theory(DisplayName = "API Tests")] 
@@ -38,7 +39,7 @@ public class APIUnitTests
           // Create test data
           var expectedLakeLevel = new LakeLevelMeasurement(
                                    Level: 1.2f,
-                                   Time: DateTimeOffset.Now);
+                                   Time: DateTimeOffset.UtcNow);
 
           // Mock LakeLevel service
           var service = new Mock<ILakeLevelModel>();

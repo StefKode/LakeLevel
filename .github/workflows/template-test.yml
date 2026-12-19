@@ -9,6 +9,23 @@ jobs:
     permissions:
       contents: read
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lakelevel
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: lakelevel_test
+
+        ports:
+          - 5432:5432
+
+        options: >-
+          --health-cmd "pg_isready -U lakelevel -d lakelevel_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -19,7 +36,10 @@ jobs:
           dotnet-version: 11.x
 
       - name: Test Project
-        run: dotnet test --collect:"XPlat Code Coverage" --results-directory tests/_testResults
+        env:
+          StorageSettings__UseTestingBackEnd: "false"
+          ConnectionStrings__Postgres: "Host=localhost;Port=5432;Database=lakelevel_test;Username=lakelevel;Password=testpassword"
+        run: dotnet test --filter "Env=Actions" --collect:"XPlat Code Coverage" --results-directory tests/_testResults
 
       - name: Restore tools (for report generation)
         run: dotnet tool restore

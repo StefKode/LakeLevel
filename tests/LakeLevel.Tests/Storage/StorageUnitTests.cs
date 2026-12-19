@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 /// </summary>
 namespace LakeLevel.Tests.Storage;
 
+[Trait("Env", "Actions")]
 public class StorageUnitTests
 {
    [Theory(DisplayName = "StorageExtension")]

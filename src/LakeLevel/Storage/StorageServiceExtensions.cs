@@ -38,6 +38,7 @@ public static class StorageServiceExtensions
         }); 
 
         services.AddSingleton<MeasurementStorage>();
+        services.AddHostedService<DbInitialize>();
         return services;
     }
 }  
