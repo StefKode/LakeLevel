@@ -23,11 +23,11 @@ namespace LakeLevel.Tests;
 
 /// <summary>Integration Tests</summary>
 [Trait("Database", "Psql")]
+[Trait("Env", "Actions")]
 public class IntegegrationPsqlTests
 {
     /// <summary>Checks that monitoring logs a converted reading from the source.</summary>
     [Fact]
-    [Trait("Env", "Local")]
     public async Task IntegrationPsql_Test()
     {
           // WaterLevel
