@@ -4,8 +4,7 @@ run-name: Build
 on:
   push:
     branches:
-      # exclude tag-pushes
-      - '**'
+      - main
   pull_request:
 
 jobs:

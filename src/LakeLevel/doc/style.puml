@@ -1,0 +1,37 @@
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam packageStyle rectangle
+skinparam ArrowColor #64748B
+skinparam BackgroundColor #FFFFFF
+
+skinparam nodesep 40
+skinparam ranksep 50
+
+skinparam component {
+    FontColor #1E293B
+
+    BackgroundColor<<core>> #DBEAFE
+    BorderColor<<core>> #648CC0
+
+    BackgroundColor<<port>> #FEF3C7
+    BorderColor<<port>> #D6A64C
+
+    BackgroundColor<<adapter>> #DCFCE7
+    BorderColor<<adapter>> #70A887
+}
+
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #94A3B8
+    FontColor #334155
+    FontStyle bold
+}
+
+skinparam database {
+    BackgroundColor #F1F5F9
+    BorderColor #64748B
+    FontColor #334155
+}

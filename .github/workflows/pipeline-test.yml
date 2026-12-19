@@ -4,8 +4,7 @@ run-name: Test
 on:
   push:
     branches:
-      # exclude tag-pushes
-      - '**'
+      - main
   pull_request:
 
 jobs:

@@ -4,7 +4,7 @@ using System.Reflection;
 /// <summary>
 /// Extracts application version information from assembly metadata.
 /// </summary>
-namespace LakeLevel.Support;
+namespace LakeLevel.Application;
 
 public sealed record VersionInfo (
     string Version,

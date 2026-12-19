@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-
-using LakeLevel.Model;
 using System.Runtime.CompilerServices;
+
+using LakeLevel.Application;
 
 /// <summary>
 /// Stores water-level measurements and defines their Entity Framework Core database model.
 /// </summary>
-namespace LakeLevel.Storage;
+namespace LakeLevel.Adapters.Storage;
 
 /// <summary>
 /// Main coordination class for measurement storage

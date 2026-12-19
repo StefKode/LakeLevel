@@ -1,6 +1,5 @@
-using LakeLevel.Model;
-using LakeLevel.Storage;
-using LakeLevel.Support;
+using LakeLevel.Application;
+using LakeLevel.Adapters.Storage;
 
 /// <summary>
 /// Maps the lake-level, recent-measurements, and version HTTP endpoints.

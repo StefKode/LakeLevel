@@ -1,0 +1,25 @@
+@startuml
+
+!include style.puml
+
+top to bottom direction
+
+package "Application Core" {
+    component "LakeLevelService" as Service <<core>>
+    component "IMeasurementStorage" as StoragePort <<port>>
+
+    Service -right-> StoragePort
+}
+
+package "Infrastructure" {
+    component "MeasurementStorage" as Storage <<adapter>>
+}
+
+database "PostgreSQL" as DB
+database "TestDB_InMemory" as TestDB
+
+Storage .up.|> StoragePort
+Storage -left-> DB
+Storage -down-> TestDB
+
+@enduml

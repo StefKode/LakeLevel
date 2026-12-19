@@ -27,7 +27,7 @@ builder.Services.Configure<StorageSettings>(
 
 // register application classes to use them
 builder.Services.AddSingleton(AppVersion.Get());
-builder.Services.AddSingleton<WaterLevel>();
+builder.Services.AddSingleton<IWaterLevel, WaterLevel>();
 builder.Services.AddSingleton<WaterParser>();
 builder.Services.AddSingleton<WebReader>();
 builder.Services.AddSingleton<Pushover>();
@@ -41,7 +41,7 @@ builder.Services.AddSingleton<IScheduler, Scheduler>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 // Application execution
-builder.Services.AddHostedService<MonitoringService>();
+builder.Services.AddHostedService<LakeLevelService>();
 
 // Build and run
 await using var app = builder.Build();

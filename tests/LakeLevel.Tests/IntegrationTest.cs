@@ -49,7 +49,7 @@ public class IntegegrationTests
           var webReader = new WebReader(options, httpMock);
 
           // Logger
-          LoggerMock<MonitoringService> logger = new();
+          LoggerMock<LakeLevelService> logger = new();
           var readingReceived = new TaskCompletionSource(
                TaskCreationOptions.RunContinuationsAsynchronously);
           int evalCount = 0;
@@ -109,7 +109,7 @@ public class IntegegrationTests
           Console.WriteLine(realScheduler.ToString());
 
           // Component under test
-          var monitoringService = new MonitoringService(logger, 
+          var monitoringService = new LakeLevelService(logger, 
                                                        waterLevel, 
                                                        waterLevelParser, 
                                                        webReader, 

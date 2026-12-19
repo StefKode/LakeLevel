@@ -1,7 +1,7 @@
 /// <summary>
 /// Defines the latest-reading model and the measurement data it exposes.
 /// </summary>
-namespace LakeLevel.Model;
+namespace LakeLevel.Application;
 
 /// <summary>A water-level reading and its timestamp.</summary>
 /// <param name="Level">The level relative to the configured base.</param>

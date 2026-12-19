@@ -4,7 +4,7 @@ using LakeLevel.Support;
 /// <summary>
 /// Fetches the configured source page through an HTTP client abstraction.
 /// </summary>
-namespace LakeLevel.Aquisition;
+namespace LakeLevel.Adapters.Aquisition;
 
 /// <summary>Provides access to HTTP response content.</summary>
 interface IHttpClient

@@ -110,10 +110,10 @@ public class IntegegrationPsqlTests
           Console.WriteLine(realScheduler.ToString());
 
           // logger
-          LoggerMock<MonitoringService> logger = new();
+          LoggerMock<LakeLevelService> logger = new();
 
           // Component under test
-          var monitoringService = new MonitoringService(logger, 
+          var monitoringService = new LakeLevelService(logger, 
                                                        waterLevel, 
                                                        waterLevelParser, 
                                                        webReader, 
