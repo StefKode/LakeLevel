@@ -22,6 +22,43 @@ I am learning .NET with C# ☺️. This is my practice and educational project. 
 
 For this project **I have disabled any AI completion** in vscode! I use copilot and ChatGPT explain me the concepts, I look at examples and write everything "by hand" like in the old days - The only way to learn ;-) 
 
+## Database
+
+LakeLevel stores measurements in PostgreSQL using EF Core. The schema is managed with EF Core migrations located in [src/LakeLevel/Migrations](src/LakeLevel/Migrations).
+
+### Configuration
+
+The connection string is read from `ConnectionStrings:Postgres` in `appsettings.json`. Do not commit real credentials; override it with an environment variable instead:
+
+```sh
+export ConnectionStrings__Postgres="Host=<host>;Port=5432;Database=LakeLevel;Username=<user>;Password=<password>"
+```
+
+With `StorageSettings:UseTestingBackEnd` set to `true`, an in-memory database is used instead of PostgreSQL. No migrations are applied in that case.
+
+### Initialization
+
+The database server and an (empty) database must exist beforehand and the user needs permission to create tables. The tables are created by the application itself: on startup, the hosted service `DbInitialize` runs `Database.MigrateAsync()` before any other service starts. On first start this creates the `__EFMigrationsHistory` and `Measurements` tables. On later starts only pending migrations are applied.
+
+### Changing the schema
+
+The EF Core CLI tool is a local tool (see `.config/dotnet-tools.json`). Restore it once from the repository root:
+
+```sh
+dotnet tool restore
+```
+
+After changing the model (e.g. [LakeLevelModel.cs](src/LakeLevel/Model/LakeLevelModel.cs)), create a migration from `src/LakeLevel`:
+
+```sh
+cd src/LakeLevel
+dotnet ef migrations add <MigrationName>
+```
+
+The new migration is applied automatically at the next application start. To apply it manually instead, run `dotnet ef database update`.
+
+The `dotnet ef` commands use `RepoDbContextDesignFactory`, which reads `appsettings.json` from the current directory (`src/LakeLevel`), environment variables and command line arguments. Generating a migration does not connect to the database, but `dotnet ef database update` does and targets whatever `ConnectionStrings:Postgres` resolves to. To target another database, pass the connection string via environment variable as shown above.
+
 ## Code coverage
 
 Use the VS Code task `Coverage: Full Workflow` to run the tests and open the HTML coverage report. The report generation task restores the locally configured ReportGenerator tool automatically. To restore it manually, run `dotnet tool restore` from the repository root.
