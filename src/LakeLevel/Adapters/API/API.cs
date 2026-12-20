@@ -4,7 +4,7 @@ using LakeLevel.Adapters.Storage;
 /// <summary>
 /// Maps the lake-level, recent-measurements, and version HTTP endpoints.
 /// </summary>
-namespace LakeLevel.API;
+namespace LakeLevel.Adapters.API;
 
 /// <summary>Registers the lake-level HTTP endpoint.</summary>
 class LakeLevelAPI
