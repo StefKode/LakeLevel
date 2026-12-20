@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LakeLevel.Adapters.Storage.Migrations;
 
 /// <inheritdoc />
-public partial class _20261220084724_InitialCreate : Migration
+public partial class _20261220203816_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
