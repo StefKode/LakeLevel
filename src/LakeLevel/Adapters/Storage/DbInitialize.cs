@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace LakeLevel.Storage;
+namespace LakeLevel.Adapters.Storage;
 
 /// <summary>
 /// Only relevant on DB schema changes which are perfomed under manaual control

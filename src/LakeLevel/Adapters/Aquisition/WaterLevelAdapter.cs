@@ -7,7 +7,7 @@ using LakeLevel.Application.Aquisition;
 /// <summary>
 /// Orchestrates reading of the water level from the web page
 /// </summary>
-namespace LakeLevel.Adapter.Aquisition;
+namespace LakeLevel.Adapters.Aquisition;
 
 /// <summary>Converts measured elevation to a level relative to the configured base.</summary>
 class WaterLevelAdapter(ILogger<WaterLevelAdapter> logger, 

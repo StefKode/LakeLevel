@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace LakeLevel.Storage;
+namespace LakeLevel.Adapters.Storage;
 
 /// <summary>
 /// This class is used by dotnet ef <commands> for migration tasks

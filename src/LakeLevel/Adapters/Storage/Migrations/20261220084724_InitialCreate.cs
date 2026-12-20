@@ -4,10 +4,10 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace LakeLevel.Migrations;
+namespace LakeLevel.Adapters.Storage.Migrations;
 
 /// <inheritdoc />
-public partial class _20261215153750_InitialCreate : Migration
+public partial class _20261220084724_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

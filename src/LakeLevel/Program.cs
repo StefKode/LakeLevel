@@ -1,11 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore;
-
-using LakeLevel;
-using LakeLevel.Aquisition;
+﻿using LakeLevel.Application;
+using LakeLevel.Application.Aquisition;
+using LakeLevel.Application.Settings;
+using LakeLevel.Application.Storage;
+using LakeLevel.Adapters.Aquisition;
+using LakeLevel.Adapters.API;
+using LakeLevel.Adapters.Settings;
+using LakeLevel.Adapters.Storage;
 using LakeLevel.Support;
-using LakeLevel.API;
-using LakeLevel.Storage;
-using LakeLevel.Model;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,22 +24,26 @@ builder.Services.Configure<SchedulerSettings>(
 builder.Services.Configure<StorageSettings>(
     builder.Configuration.GetSection("StorageSettings"));
 
-// Application components
-
-// register application classes to use them
+// Application core
 builder.Services.AddSingleton(AppVersion.Get());
-builder.Services.AddSingleton<IWaterLevel, WaterLevel>();
-builder.Services.AddSingleton<WaterParser>();
-builder.Services.AddSingleton<WebReader>();
-builder.Services.AddSingleton<Pushover>();
 builder.Services.AddSingleton<LakeLevelModel>();
-builder.Services.AddLakeLevelStorage(builder.Configuration);
-
-// register helper classes
-builder.Services.AddSingleton<HttpClient>();
-builder.Services.AddSingleton<IHttpClient, HttpClientAdapter>();
+// expose the same model instance through its interface (used by the API)
+builder.Services.AddSingleton<ILakeLevelModel>(sp => sp.GetRequiredService<LakeLevelModel>());
 builder.Services.AddSingleton<IScheduler, Scheduler>();
 builder.Services.AddSingleton(TimeProvider.System);
+
+// Adapters implementing application ports
+builder.Services.AddSingleton<ISchedulerSettings, SchedulerSettingsAdapter>();
+builder.Services.AddSingleton<IMeasurementReader, WaterLevelAdapter>();
+builder.Services.AddSingleton<IMeasurementStorage, MeasurementStoreAdapter>();
+
+// Adapter internals
+builder.Services.AddSingleton<WaterParser>();
+builder.Services.AddSingleton<WebReader>();
+builder.Services.AddSingleton<HttpClient>();
+builder.Services.AddSingleton<IHttpClient, HttpClientAdapter>();
+builder.Services.AddSingleton<Pushover>();
+builder.Services.AddLakeLevelStorage(builder.Configuration);
 
 // Application execution
 builder.Services.AddHostedService<LakeLevelService>();
@@ -50,7 +55,7 @@ await using var app = builder.Build();
 // TODO remove!!!
 var api = new LakeLevelAPI(
     app, 
-    app.Services.GetRequiredService<LakeLevelModel>(),
+    app.Services.GetRequiredService<ILakeLevelModel>(),
     app.Services.GetRequiredService<MeasurementStorage>());
 
 await app.RunAsync();

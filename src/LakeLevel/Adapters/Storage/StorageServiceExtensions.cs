@@ -3,12 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 
-using LakeLevel.Support;
+using LakeLevel.Adapters.Settings;
 
 /// <summary>
 /// Registers the configured database provider and measurement storage service.
 /// </summary>
-namespace LakeLevel.Storage;
+namespace LakeLevel.Adapters.Storage;
 
 /// <summary> Constructs the Storage BackEnd and Access Object </summary>
 public static class StorageServiceExtensions
