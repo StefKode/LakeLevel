@@ -31,9 +31,11 @@ builder.Services.AddSingleton<LakeLevelModel>();
 builder.Services.AddSingleton<ILakeLevelModel>(sp => sp.GetRequiredService<LakeLevelModel>());
 builder.Services.AddSingleton<IScheduler, Scheduler>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<WaterLevelConversion>();
 
 // Adapters implementing application ports
 builder.Services.AddSingleton<ISchedulerSettings, SchedulerSettingsAdapter>();
+builder.Services.AddSingleton<IWaterLevelSourceSettings, WaterLevelSourceSettingsAdapter>();
 builder.Services.AddSingleton<IMeasurementReader, WaterLevelAdapter>();
 builder.Services.AddSingleton<IMeasurementStorage, MeasurementStoreAdapter>();
 

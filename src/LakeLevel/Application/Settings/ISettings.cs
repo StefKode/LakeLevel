@@ -13,3 +13,8 @@ interface ISchedulerSettings
     /// <summary>Whether every polling check should trigger a reading.</summary>
     bool GetAlwaysTrigger();
 }
+
+interface IWaterLevelSourceSettings
+{
+    float GetBaseLevelNN();
+}

@@ -15,3 +15,11 @@ class SchedulerSettingsAdapter(IOptions<SchedulerSettings> schedSettings)
     public int GetSchedulerResolution_s() => SchedResolution_s;
     public bool GetAlwaysTrigger() => AlwaysTrigger;
 }
+
+class WaterLevelSourceSettingsAdapter(IOptions<WaterLevelSource> settings)
+                                      : IWaterLevelSourceSettings
+{
+    private readonly float BaseLevel_NN = settings.Value.BaseLevel_NN;
+
+    public float GetBaseLevelNN() => BaseLevel_NN;
+}

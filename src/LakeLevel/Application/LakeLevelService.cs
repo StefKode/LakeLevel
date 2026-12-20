@@ -1,3 +1,4 @@
+using LakeLevel.Application.Settings;
 using LakeLevel.Application.Storage;
 using LakeLevel.Application.Acquisition;
 
@@ -8,13 +9,15 @@ namespace LakeLevel.Application;
 
 /// <summary>Periodically reads and publishes water-level measurements.</summary>
 class LakeLevelService(ILogger<LakeLevelService> logger,
-                        IMeasurementReader reader,
-                        IScheduler scheduler,
-                        LakeLevelModel LLmodel,
-                        IMeasurementStorage storage) : BackgroundService
+                       IMeasurementReader reader,
+                       IScheduler scheduler,
+                       LakeLevelModel LLmodel,
+                       WaterLevelConversion converter,
+                       IMeasurementStorage storage) : BackgroundService
 {
     private readonly IScheduler Schedule = scheduler;
     private readonly LakeLevelModel model = LLmodel;
+    private readonly WaterLevelConversion Converter = converter;
 
     // Implementation
     /// <summary>Runs the monitoring loop until cancellation is requested.</summary>
@@ -27,18 +30,23 @@ class LakeLevelService(ILogger<LakeLevelService> logger,
         {
             if (Schedule.CheckTrigger())
             {
-                var (status, level) = await reader.GetMeasurementAsync();
+                var (status, absLevel) = await reader.GetMeasurementAsync();
 
                 // the checking on level is technically redundant, but the convention of
                 // a positive status and a non-null value cannot be expressed so we add this check here
-                if (status == MeaurementReaderResult.READING_OK && level is { } validLevel)
+                if (status == MeaurementReaderResult.READING_OK && absLevel is { } validAbsLevel)
                 {
-                    model.Update(Level: validLevel, Time: DateTimeOffset.UtcNow);
+                    model.Update(Level: Converter.GetRelativeLevel(validAbsLevel), 
+                                 Time: DateTimeOffset.UtcNow);
+
                     // only store if not null 
                     if (model.Measurement is { } measurement)
                     {
-                        await storage.StoreMeasurementAsync(measurement, cancellationToken);
-                        logger.LogInformation("The waterlevel is {Level}", level.ToString());
+                        await storage.StoreMeasurementAsync(measurement, 
+                                                            Converter.BaseLevel_NN,
+                                                            cancellationToken);
+
+                        logger.LogInformation("The waterlevel is {Level}", absLevel.ToString());
                     } else
                     {
                         logger.LogWarning("Water level could not be read from port");
@@ -47,5 +55,15 @@ class LakeLevelService(ILogger<LakeLevelService> logger,
             }
             await Schedule.WaitAsync(cancellationToken);
         }
+    }
+}
+
+class WaterLevelConversion(IWaterLevelSourceSettings settings)
+{
+    public float BaseLevel_NN {get;} = settings.GetBaseLevelNN();
+
+    public float GetRelativeLevel(float absLevel)
+    {
+        return MathF.Round(absLevel - BaseLevel_NN, 1);
     }
 }
