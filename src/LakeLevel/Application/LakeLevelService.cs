@@ -1,5 +1,5 @@
 using LakeLevel.Application.Storage;
-using LakeLevel.Application.Aquisition;
+using LakeLevel.Application.Acquisition;
 
 /// <summary>
 /// Runs the scheduled acquisition, conversion, publication, and storage of water-level readings.

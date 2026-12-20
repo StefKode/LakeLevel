@@ -4,22 +4,41 @@
 
 top to bottom direction
 
-package "Application Core" {
+package "Application" {
     component "LakeLevelService" as Service <<core>>
     component "IMeasurementStorage" as StoragePort <<port>>
+    component "IAcquisition" as AcquisitionPort <<port>>
+    component "IApi" as ApiPort <<port>>
+    component "ISettings" as SettingsPort <<port>>
 
-    Service -right-> StoragePort
+    Service .down.|> StoragePort
+    Service .right.|> AcquisitionPort
+    Service .up.|> ApiPort
+    Service ..|> SettingsPort
 }
 
-package "Infrastructure" {
-    component "MeasurementStorage" as Storage <<adapter>>
-}
+component "MeasurementStorageAdapter" as Storage <<adapter>>
+component "REST API" as API <<adapter>>
+component "Acquisition" as Acquisition <<adapter>>
+component "Settings" as Settings <<adapter>>
 
 database "PostgreSQL" as DB
 database "TestDB_InMemory" as TestDB
 
+cloud "HND.Bayern.de\n(Web)" as Internet
+
 Storage .up.|> StoragePort
-Storage -left-> DB
-Storage -down-> TestDB
+Storage .right.|> DB
+Storage .down.|> TestDB
+
+'just layout control:
+Acquisition -[hidden]down-> Settings
+AcquisitionPort -[hidden]down-> SettingsPort
+
+Acquisition .right.|> AcquisitionPort
+API .down.|> ApiPort
+Settings .left.|> SettingsPort
+
+Acquisition -right-> Internet
 
 @enduml

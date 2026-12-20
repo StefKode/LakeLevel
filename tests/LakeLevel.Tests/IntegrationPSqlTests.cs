@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 using System.Net;
 using Moq;
 
-using LakeLevel.Aquisition;
+using LakeLevel.Acquisition;
 using LakeLevel.Support;
 using LakeLevel.Model;
 using LakeLevel.Storage;

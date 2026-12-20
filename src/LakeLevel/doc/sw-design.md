@@ -49,12 +49,12 @@ exposes recent stored readings and application version information. Push notific
 |----|-------------|-------------|
 | R1 | Read the gauge page from a configurable URL | `WebReader`, `WaterLevelSource.Url` |
 | R2 | Extract the level (`Uhr: <b>403,65</b> m NN`) from the page | `WaterParser` |
-| R3 | Report the level relative to a configurable base (`BaseLevel_NN`), rounded to 0.1 m | `WaterLevel` |
+| R3 | Report the level relative to a configurable base (`BaseLevel_NN`), rounded to 0.1 m | `WaterLevelAdapter` |
 | R4 | Trigger a reading when the configured local time (`ReadingAt`) is crossed | `Scheduler` |
 | R5 | Allow a polling mode that triggers on every check (`AlwaysTrigger`) | `Scheduler` |
 | R6 | Expose the latest measurement, recent stored measurements, and application version via HTTP | `LakeLevelAPI`, `LakeLevelModel`, `MeasurementStorage`, `VersionInfo` |
-| R7 | Be testable without external network access or real scheduler delays | `IHttpClient`, `IScheduler`, `TimeProvider`, `ILakeLevelModel` |
-| R8 | Store measurements | `MeasurementStorage`, `RepoDbContext`, `MeasurementEntity` (EF Core, InMemory or PostgreSQL via `StorageSettings.UseTestingBackEnd`) |
+| R7 | Be testable without external network access or real scheduler delays | Ports (`IMeasurementReader`, `IMeasurementStorage`, `ISchedulerSettings`), `IHttpClient`, `IScheduler`, `TimeProvider`, `ILakeLevelModel` |
+| R8 | Store measurements | `IMeasurementStorage` port, `MeasurementStoreAdapter`, `MeasurementStorage`, `RepoDbContext`, `MeasurementEntity` (EF Core, InMemory or PostgreSQL via `StorageSettings.UseTestingBackEnd`; schema created by migrations) |
 | R9 | Notify on events (future) | `Notification`, `Pushover` (placeholders) |
 
 ---
@@ -83,7 +83,7 @@ an EF Core InMemory database for local/testing use, or PostgreSQL (`Npgsql`) oth
 The service is a single process. It hosts two things side by side inside one
 `WebApplication`:
 
-* a **background worker** (`MonitoringService`) that acquires measurements, and
+* a **background worker** (`LakeLevelService`) that acquires measurements, and
 * minimal-API endpoints (`LakeLevelAPI`) that serve the latest measurement, recent
   stored measurements, and application version.
 
@@ -91,69 +91,97 @@ The service is a single process. It hosts two things side by side inside one
 
 ## 3. Architecture overview
 
+The application follows a **hexagonal (ports and adapters) architecture**. The
+`Application` core contains the orchestration logic and defines *ports* – interfaces
+describing what it needs from the outside world. The `Adapters` implement these ports
+(web scraping, PostgreSQL/EF Core, configuration) or drive the core (REST API). The
+core never references the adapters; the dependencies point inwards, and `Program.cs`
+wires both sides together.
+
+![Architecture](images/architecture.png)
+
+(Source: [architecture.puml](architecture.puml), styles in [style.puml](style.puml).
+The diagram shows the concept; the actual port names are listed below.)
+
 The code is organised in namespaces that mirror the folders:
 
 | Folder / namespace | Responsibility |
 |--------------------|----------------|
 | `Program.cs` | Composition root: configuration binding, DI registrations, endpoint mapping, host start |
-| `Monitoring.cs` (`LakeLevel`) | `MonitoringService` – the orchestration loop |
-| `Aquisition/` (`LakeLevel.Aquisition`) | Getting and interpreting the source data: `WebReader`, `IHttpClient`/`HttpClientAdapter`, `WaterParser`, `WaterLevel` |
-| `Model/` (`LakeLevel.Model`) | In-memory state of the latest measurement: `ILakeLevelModel`, `LakeLevelModel`, `LakeLevelMeasurement` |
-| `API/` (`LakeLevel.API`) | HTTP endpoint: `LakeLevelAPI` |
-| `Storage/` (`LakeLevel.Storage`) | Persistence via EF Core: `MeasurementStorage`, `RepoDbContext`, `MeasurementEntity` |
-| `Support/` (`LakeLevel.Support`) | Cross-cutting helpers: settings classes (incl. `StorageSettings`), version information, `Notification`, `Pushover` |
-| Global namespace | `IScheduler` and `Scheduler` provide the scheduling contract and implementation |
+| **Application core** | |
+| `Application/` (`LakeLevel.Application`) | `LakeLevelService` – the orchestration loop; `ILakeLevelModel`, `LakeLevelModel`, `LakeLevelMeasurement` – latest measurement; `IScheduler`/`Scheduler` (global namespace); `VersionInfo`/`AppVersion` |
+| `Application/Acquisition/` (`LakeLevel.Application.Acquisition`) | Port `IMeasurementReader` and `MeaurementReaderResult` |
+| `Application/Storage/` (`LakeLevel.Application.Storage`) | Port `IMeasurementStorage` |
+| `Application/Settings/` (`LakeLevel.Application.Settings`) | Port `ISchedulerSettings` |
+| `Application/Notification/` (`LakeLevel.Support`) | `Notification` placeholder |
+| **Adapters** | |
+| `Adapters/Acquisition/` (`LakeLevel.Adapters.Acquisition`) | Driven adapter for `IMeasurementReader`: `WaterLevelAdapter`, using `WebReader`, `IHttpClient`/`HttpClientAdapter` and `WaterParser` |
+| `Adapters/Storage/` (`LakeLevel.Adapters.Storage`) | Driven adapter for `IMeasurementStorage`: `MeasurementStoreAdapter`, using `MeasurementStorage`, `RepoDbContext`, `MeasurementEntity`; plus `StorageServiceExtensions`, `DbInitialize`, `RepoDbContextDesignFactory` and `Migrations/` |
+| `Adapters/Settings/` (`LakeLevel.Adapters.Settings`) | Driven adapter for `ISchedulerSettings`: `SchedulerSettingsAdapter`; settings classes bound from `appsettings.json` (`WaterLevelSource`, `SchedulerSettings`, `PushoverSettings`, `StorageSettings`) |
+| `Adapters/API/` (`LakeLevel.Adapters.API`) | Driving adapter: HTTP endpoints in `LakeLevelAPI` |
+| `Adapters/Notifications/` (`LakeLevel.Support`) | `Pushover` placeholder |
 
-> Note: the spelling `Aquisition` is the actual namespace/folder name in the code.
+Ports and the adapter classes that implement them are mostly `internal`; only types that
+tests need to mock or that are used across the public surface (`ILakeLevelModel`,
+`LakeLevelMeasurement`, `IScheduler`, `VersionInfo`) are `public`.
+
+> Note: `IScheduler`/`Scheduler` live in the `Application` folder but still have no
+> namespace, and `Notification`/`Pushover` still use the legacy `LakeLevel.Support`
+> namespace (see [gap G8](#12-known-gaps-and-open-points)). The spelling
+> `MeaurementReaderResult` is the actual type name in the code.
 
 ```mermaid
 flowchart TB
     subgraph Host["Host (Program.cs)"]
         Root["Composition root"]
     end
-    subgraph Orchestration
-        Mon["MonitoringService"]
-    end
-    subgraph Acquisition
-        WR["WebReader"]
-        WP["WaterParser"]
-        WL["WaterLevel"]
-    end
-    subgraph Support
-        Set["Settings classes"]
-        Ver["VersionInfo / AppVersion"]
-    end
-    subgraph Scheduling
+    subgraph Core["Application core"]
+        Svc["LakeLevelService"]
         Sch["IScheduler / Scheduler"]
-    end
-    subgraph Model
         LLM["LakeLevelModel"]
+        Ver["VersionInfo / AppVersion"]
+        PR["«port» IMeasurementReader"]
+        PS["«port» IMeasurementStorage"]
+        PSet["«port» ISchedulerSettings"]
     end
-    subgraph API
+    subgraph Adapters
+        WLA["WaterLevelAdapter (WebReader, WaterParser)"]
+        MSA["MeasurementStoreAdapter"]
+        MS["MeasurementStorage / RepoDbContext (EF Core)"]
+        SSA["SchedulerSettingsAdapter"]
         Api["LakeLevelAPI"]
+        Cfg["Settings classes (appsettings.json)"]
     end
-    subgraph Storage
-        MS["MeasurementStorage"]
-        RDC["RepoDbContext (EF Core)"]
-    end
+    HND(["HND web page"])
+    DB[("PostgreSQL / InMemory")]
 
-    Root -->|hosted service| Mon
-    Root -->|maps endpoint| Api
-    Root -->|registers version| Ver
-    Mon --> Sch
-    Mon --> WR
-    Mon --> WP
-    Mon --> WL
-    Mon -->|"Update()"| LLM
-    Mon -->|"StoreMeasurementAsync()"| MS
+    Root -->|hosted service| Svc
+    Root -->|maps endpoints| Api
+    Root -->|registers| Ver
+    Svc --> Sch
+    Svc --> PR
+    Svc -->|"Update()"| LLM
+    Svc --> PS
+    Sch --> PSet
+    WLA -.->|implements| PR
+    MSA -.->|implements| PS
+    SSA -.->|implements| PSet
+    WLA --> HND
+    WLA --> Cfg
+    MSA --> MS
+    MSA --> Cfg
+    MS --> DB
+    SSA --> Cfg
     Api -->|Measurement| LLM
     Api -->|recent readings| MS
     Api -->|version| Ver
-    MS --> RDC
-    WL --> Set
-    WR --> Set
-    Sch --> Set
 ```
+
+The orchestration, the scheduler and the in-memory model depend only on ports and
+other core types. `LakeLevelAPI` is a driving adapter: it calls into the core
+(`ILakeLevelModel`, `VersionInfo`) but currently also uses `MeasurementStorage`
+directly for `/api/last-values`, bypassing a port (see
+[gap G13](#12-known-gaps-and-open-points)).
 
 ---
 
@@ -171,18 +199,39 @@ config:
 classDiagram
     direction LR
 
-    class MonitoringService["«BackgroundService» MonitoringService"] {
-        -ILogger~MonitoringService~ logger
-        -WaterLevel waterlevel
-        -WaterParser waterParser
-        -WebReader webReader
+    class LakeLevelService["«BackgroundService» LakeLevelService"] {
+        -ILogger~LakeLevelService~ logger
+        -IMeasurementReader reader
         -IScheduler Schedule
         -LakeLevelModel model
-        -MeasurementStorage store
+        -IMeasurementStorage storage
         #ExecuteAsync(stoppingToken) Task
     }
 
-    namespace Aquisition {
+    namespace Application_Ports {
+        class IMeasurementReader["«port» IMeasurementReader"] {
+            +GetMeasurementAsync() Task~MeasurementResult~
+        }
+        class MeaurementReaderResult["«enum» MeaurementReaderResult"] {
+            READING_OK
+            READING_ERROR
+        }
+        class IMeasurementStorage["«port» IMeasurementStorage"] {
+            +StoreMeasurementAsync(measurement, ct) Task
+        }
+        class ISchedulerSettings["«port» ISchedulerSettings"] {
+            +GetReadingAt() string
+            +GetSchedulerResolution_s() int
+            +GetAlwaysTrigger() bool
+        }
+    }
+
+    namespace Adapters_Acquisition {
+        class WaterLevelAdapter {
+            +float BaseLevel
+            -GetLevel(level_over_nn) float
+            +GetMeasurementAsync() Task~MeasurementResult~
+        }
         class IHttpClient["«interface» IHttpClient"] {
             +GetStringAsync(url) Task~string~
         }
@@ -196,13 +245,9 @@ classDiagram
         class WaterParser {
             +Parse(page, out level) bool
         }
-        class WaterLevel {
-            +float BaseLevel
-            +GetLevel(level_over_nn) float
-        }
     }
 
-    namespace Model {
+    namespace Application_Model {
         class LakeLevelMeasurement["«record» LakeLevelMeasurement"] {
             +float Level
             +DateTimeOffset Time
@@ -218,16 +263,23 @@ classDiagram
         }
     }
 
-    namespace API {
+    namespace Adapters_API {
         class LakeLevelAPI {
             +LakeLevelAPI(app, model, store)
             -Uri(uri)$ string
         }
     }
 
-    namespace Storage {
+    namespace Adapters_Storage {
         class StorageServiceExtensions {
             +AddLakeLevelStorage(services, configuration) IServiceCollection
+        }
+        class DbInitialize["«IHostedLifecycleService» DbInitialize"] {
+            +StartingAsync(ct) Task
+        }
+        class MeasurementStoreAdapter {
+            -float BaseLevel_NN
+            +StoreMeasurementAsync(measurement, ct) Task
         }
         class MeasurementStorage {
             -IDbContextFactory~RepoDbContext~ DbContextFactory
@@ -245,7 +297,12 @@ classDiagram
         }
     }
 
-    namespace Support {
+    namespace Adapters_Settings {
+        class SchedulerSettingsAdapter {
+            +GetReadingAt() string
+            +GetSchedulerResolution_s() int
+            +GetAlwaysTrigger() bool
+        }
         class WaterLevelSource["«settings» WaterLevelSource"] {
             +string Url
             +float BaseLevel_NN
@@ -262,12 +319,18 @@ classDiagram
         class StorageSettings["«settings» StorageSettings"] {
             +bool UseTestingBackEnd
         }
+    }
+
+    namespace Placeholders {
         class Pushover["«placeholder» Pushover"] {
             +SendMessage(message)$
         }
         class Notification["«placeholder» Notification"] {
             +SendMessage(message)$
         }
+    }
+
+    namespace Application_Version {
         class VersionInfo["«record» VersionInfo"] {
             +string Version
             +string FullVersion
@@ -294,51 +357,66 @@ classDiagram
     IHttpClient <|.. HttpClientAdapter
     HttpClientAdapter --> HttpClient
     WebReader --> IHttpClient
+    IMeasurementReader <|.. WaterLevelAdapter
+    IMeasurementReader ..> MeaurementReaderResult
+    IMeasurementStorage <|.. MeasurementStoreAdapter
+    ISchedulerSettings <|.. SchedulerSettingsAdapter
     ILakeLevelModel <|.. LakeLevelModel
     ILakeLevelModel ..> LakeLevelMeasurement
+    IMeasurementStorage ..> LakeLevelMeasurement
     LakeLevelAPI --> ILakeLevelModel
+    MeasurementStoreAdapter --> MeasurementStorage
     MeasurementStorage --> LakeLevelMeasurement
     MeasurementStorage --> RepoDbContext : IDbContextFactory
     RepoDbContext --> MeasurementEntity
+    DbInitialize --> RepoDbContext : IDbContextFactory
     StorageServiceExtensions ..> StorageSettings : configuration
+    StorageServiceExtensions ..> DbInitialize : registers
     IScheduler <|.. Scheduler
 
-    MonitoringService --> WaterLevel
-    MonitoringService --> WaterParser
-    MonitoringService --> WebReader
-    MonitoringService --> IScheduler
-    MonitoringService --> LakeLevelModel
-    MonitoringService --> MeasurementStorage
+    LakeLevelService --> IMeasurementReader
+    LakeLevelService --> IScheduler
+    LakeLevelService --> LakeLevelModel
+    LakeLevelService --> IMeasurementStorage
     LakeLevelAPI --> MeasurementStorage
     LakeLevelAPI ..> VersionInfo : endpoint injection
-    WaterLevel ..> WaterLevelSource : IOptions
+    WaterLevelAdapter --> WaterParser
+    WaterLevelAdapter --> WebReader
+    WaterLevelAdapter ..> WaterLevelSource : IOptions
     WebReader ..> WaterLevelSource : IOptions
-    Scheduler ..> SchedulerSettings : IOptions
+    MeasurementStoreAdapter ..> WaterLevelSource : IOptions
+    SchedulerSettingsAdapter ..> SchedulerSettings : IOptions
+    Scheduler --> ISchedulerSettings
     Scheduler --> TimeProvider
     AppVersion ..> VersionInfo : creates
 ```
 
 ### 4.2 Component responsibilities
 
-#### `MonitoringService` ([Monitoring.cs](../Monitoring.cs))
+#### `LakeLevelService` ([Application/LakeLevelService.cs](../Application/LakeLevelService.cs))
 
-A `BackgroundService` holding the main loop. It owns no business logic of its own;
-it connects the components:
+A `BackgroundService` holding the main loop. It is the core's use case and depends only
+on ports and core types (`IMeasurementReader`, `IScheduler`, `LakeLevelModel`,
+`IMeasurementStorage`). It owns no knowledge of web pages, parsing, SQL or
+configuration; it connects the components:
 
-1. `Scheduler.CheckTrigger()` decides whether a reading is due.
-2. `WebReader.Get()` downloads the page.
-3. `WaterParser.Parse()` extracts the elevation (m NN).
-4. `WaterLevel.GetLevel()` converts it to a relative level.
-5. `LakeLevelModel.Update()` publishes the result with `DateTimeOffset.Now`.
-6. `MeasurementStorage.StoreMeasurementAsync()` persists the just-published snapshot
-   (`model.Measurement`) together with the raw `BaseLevel` used for the conversion.
-7. `Scheduler.WaitAsync()` sleeps for the polling interval.
+1. `IScheduler.CheckTrigger()` decides whether a reading is due.
+2. `IMeasurementReader.GetMeasurementAsync()` acquires the relative level. It returns a
+   `MeaurementReaderResult` (`READING_OK` / `READING_ERROR`) and a nullable `float`.
+3. On `READING_OK` with a value, `LakeLevelModel.Update()` publishes the result with
+   `DateTimeOffset.UtcNow`.
+4. `IMeasurementStorage.StoreMeasurementAsync()` persists the just-published snapshot
+   (`model.Measurement`). The reference elevation (`BaseLevel_NN`) is no longer passed
+   by the service; the storage adapter adds it (see below).
+5. `IScheduler.WaitAsync()` sleeps for the polling interval.
 
-If the page cannot be parsed, neither the model nor storage is updated and the previous
-measurement stays visible through the API (the log line prints `0` in that case).
+If the reading fails (page cannot be parsed), neither the model nor storage is updated
+and the previous measurement stays visible through the API. The failure is logged as a
+warning by the acquisition adapter (`Parsing of value failed`); the service logs
+`The waterlevel is {Level}` only after a successful store.
 
-`MonitoringService` deliberately calls both `LakeLevelModel.Update()` and
-`MeasurementStorage.StoreMeasurementAsync()` explicitly, side by side, rather than
+`LakeLevelService` deliberately calls both `LakeLevelModel.Update()` and
+`IMeasurementStorage.StoreMeasurementAsync()` explicitly, side by side, rather than
 having the model raise an event that storage subscribes to. This keeps the sequencing
 of "a new reading happened" visible in the one place responsible for orchestrating it,
 and avoids the pitfalls of `async` work inside synchronous event handlers. An
@@ -347,13 +425,25 @@ pluggable reactions to a new reading; here there's exactly one required side eff
 consumer (update the cache, persist the history), so an explicit call is simpler and
 easier to follow.
 
-#### `Scheduler` ([Support/Scheduler.cs](../Support/Scheduler.cs))
+#### Ports ([Application/](../Application))
 
-`Scheduler` implements the `IScheduler` contract injected into `MonitoringService`.
+| Port | Defined in | Implemented by | Purpose |
+|------|------------|----------------|---------|
+| `IMeasurementReader` | `Application/Acquisition/IMeasurementReader.cs` | `WaterLevelAdapter` | Provides the current relative level as `(MeaurementReaderResult, float?)` |
+| `IMeasurementStorage` | `Application/Storage/IMeasurementStorage.cs` | `MeasurementStoreAdapter` | Persists a `LakeLevelMeasurement` |
+| `ISchedulerSettings` | `Application/Settings/ISettings.cs` | `SchedulerSettingsAdapter` | Supplies reading time, polling interval and `AlwaysTrigger` to `Scheduler` |
+| `ILakeLevelModel` | `Application/LakeLevelModel.cs` | `LakeLevelModel` | Read access to the latest measurement for the API |
+| `IScheduler` | `Application/Scheduler.cs` | `Scheduler` | Trigger check and polling wait |
+
+#### `Scheduler` ([Application/Scheduler.cs](../Application/Scheduler.cs))
+
+`Scheduler` implements the `IScheduler` contract injected into `LakeLevelService`.
 The interface allows tests to control the polling wait independently of trigger logic.
+It no longer reads `IOptions<SchedulerSettings>` itself but depends on the
+`ISchedulerSettings` port, so the core is independent of how configuration is stored.
 
-* Parses `ReadingAt` (`HH:mm:ss`) with `TimeOnly.ParseExact` at construction. An invalid
-  value makes the constructor – and therefore resolving the service – throw.
+* Parses `GetReadingAt()` (`HH:mm:ss`) with `TimeOnly.ParseExact` at construction. An
+  invalid value makes the constructor – and therefore resolving the service – throw.
 * All time access goes through an injected `TimeProvider` (`TimeProvider.System` in
   production, `FakeTimeProvider` in tests).
 * `CheckTrigger()` is an *edge detector*: it returns `true` exactly once per day, in the
@@ -361,7 +451,7 @@ The interface allows tests to control the polling wait independently of trigger 
   (`last < trigger <= now`). It stores the current time as `LastDT` on every call.
 * With `AlwaysTrigger = true`, `CheckTrigger()` returns `true` immediately on every call.
   `LastDT` is not updated in this mode.
-* `WaitAsync()` delays by `SchedulerResolution_s` seconds using the `TimeProvider`.
+* `WaitAsync()` delays by `GetSchedulerResolution_s()` seconds using the `TimeProvider`.
 
 ```mermaid
 flowchart TD
@@ -379,14 +469,15 @@ flowchart TD
 Consequence: if the process starts *after* today's trigger time, the first reading
 happens tomorrow (or immediately, with `AlwaysTrigger`).
 
-#### `WebReader` and `IHttpClient` ([Aquisition/Web.cs](../Aquisition/Web.cs))
+#### `WebReader` and `IHttpClient` ([Adapters/Acquisition/Web.cs](../Adapters/Acquisition/Web.cs))
 
 `IHttpClient` is a minimal seam (`GetStringAsync(url)`) so the network can be replaced in
 tests. `HttpClientAdapter` forwards to the shared `HttpClient`. `WebReader` reads the
 URL from `WaterLevelSource` and returns the response body. Non-success HTTP statuses
 surface as `HttpRequestException` (see [section 9](#9-concurrency-error-handling-and-shutdown)).
+These are internals of the acquisition adapter and are not visible to the core.
 
-#### `WaterParser` ([Aquisition/WaterParser.cs](../Aquisition/WaterParser.cs))
+#### `WaterParser` ([Adapters/Acquisition/WaterParser.cs](../Adapters/Acquisition/WaterParser.cs))
 
 `Parse(string page, out float level)`:
 
@@ -397,19 +488,21 @@ surface as `HttpRequestException` (see [section 9](#9-concurrency-error-handling
 * Converts the captured number with `float.TryParse` and the `de-DE` culture, so the
   decimal comma is interpreted correctly.
 
-#### `WaterLevel` ([Aquisition/WaterLevel.cs](../Aquisition/WaterLevel.cs))
+#### `WaterLevelAdapter` ([Adapters/Acquisition/WaterLevelAdapter.cs](../Adapters/Acquisition/WaterLevelAdapter.cs))
 
-`GetLevel(levelOverNN) = round(levelOverNN − BaseLevel_NN, 1)`. Example with the
-sample configuration (`BaseLevel_NN = 378.0`): `403.65 → 25.7` (rounded with
-`MathF.Round`, i.e. banker's rounding at exact midpoints). `BaseLevel` is exposed as a
-public field so `MonitoringService` can pass the same reference elevation through to
-`MeasurementStorage` when persisting a reading.
+Implements the `IMeasurementReader` port (it replaces the former `WaterLevel` class).
+`GetMeasurementAsync()` orchestrates the acquisition: it downloads the page with
+`WebReader.Get()`, parses it with `WaterParser.Parse()` and converts the elevation with
+`GetLevel(levelOverNN) = round(levelOverNN − BaseLevel_NN, 1)`. It returns
+`(READING_OK, level)` on success and logs a warning and returns `(READING_ERROR, null)`
+if parsing fails. Example with the sample configuration (`BaseLevel_NN = 378.0`):
+`403.65 → 25.7` (rounded with `MathF.Round`, i.e. banker's rounding at exact midpoints).
 
-#### `LakeLevelModel`, `LakeLevelMeasurement` ([Model/LakeLevelModel.cs](../Model/LakeLevelModel.cs))
+#### `LakeLevelModel`, `LakeLevelMeasurement` ([Application/LakeLevelModel.cs](../Application/LakeLevelModel.cs))
 
 `LakeLevelModel` is the single in-memory holder of the latest measurement.
 `LakeLevelMeasurement` is an immutable sealed record `(float Level, DateTimeOffset Time)`.
-The writer (`MonitoringService`) and the reader (HTTP request threads) are different
+The writer (`LakeLevelService`) and the reader (HTTP request threads) are different
 threads; the reference is published with `Volatile.Write` and read with `Volatile.Read`.
 Because the record is immutable, readers always see a consistent pair. There is no
 history in the model – only the latest value; full history lives in the database via
@@ -418,9 +511,9 @@ history in the model – only the latest value; full history lives in the databa
 `ILakeLevelModel` is `public` (the implementation is `internal`) so that it can be
 mocked with Moq, whose generated proxy assembly cannot see internal types.
 
-#### `LakeLevelAPI` ([API/API.cs](../API/API.cs))
+#### `LakeLevelAPI` ([Adapters/API/API.cs](../Adapters/API/API.cs))
 
-Registers three endpoints on the `WebApplication`:
+The driving (inbound) adapter. Registers three endpoints on the `WebApplication`:
 
 * `GET /api/lakelevel` takes a snapshot of `model.Measurement` first and then decides
   between `404` and `200`, which avoids a race between the null check and the read. The
@@ -430,7 +523,14 @@ Registers three endpoints on the `WebApplication`:
 * `GET /api/version` returns the `VersionInfo` singleton supplied by dependency
   injection.
 
-#### `MeasurementStorage`, `RepoDbContext`, `MeasurementEntity` ([Storage/Repository.cs](../Storage/Repository.cs))
+#### `MeasurementStoreAdapter` ([Adapters/Storage/MeasurementStorageAdapter.cs](../Adapters/Storage/MeasurementStorageAdapter.cs))
+
+Implements the `IMeasurementStorage` port. It forwards a `LakeLevelMeasurement` to
+`MeasurementStorage.StoreMeasurementAsync()` and supplies the configured
+`WaterLevelSource.BaseLevel_NN`, which is persisted as `MeasurementEntity.BaseNN`. This
+keeps the reference elevation – a persistence detail – out of the core.
+
+#### `MeasurementStorage`, `RepoDbContext`, `MeasurementEntity` ([Adapters/Storage/Repository.cs](../Adapters/Storage/Repository.cs))
 
 `MeasurementStorage` is the repository for persisted measurements. It depends on
 `IDbContextFactory<RepoDbContext>` rather than a `DbContext` instance directly – since
@@ -447,17 +547,30 @@ orders the results from oldest to newest, and propagates cancellation to the EF 
 
 `RepoDbContext` exposes a single `DbSet<MeasurementEntity> Measurements`. Its actual
 database provider (EF Core InMemory or PostgreSQL via Npgsql) is selected once, at
-registration time in `Program.cs`, based on `StorageSettings.UseTestingBackEnd` (see
+registration time in `AddLakeLevelStorage` (called from `Program.cs`), based on
+`StorageSettings.UseTestingBackEnd` (see
 [section 5](#5-composition-and-dependency-injection)); `RepoDbContext` itself is
 provider-agnostic.
 
+`DbInitialize` is an `IHostedLifecycleService` registered by `AddLakeLevelStorage`. Its
+`StartingAsync` runs before any other hosted service starts and calls
+`Database.MigrateAsync()` when the provider is relational (PostgreSQL), so the schema is
+created or upgraded before `LakeLevelService` writes its first reading. The InMemory
+provider is skipped. The migrations live in
+[Adapters/Storage/Migrations](../Adapters/Storage/Migrations);
+`RepoDbContextDesignFactory` lets `dotnet ef` create the context at design time (see the
+repository [README](../../../README.md)).
+
 #### Notification placeholder
 
-`Notification` / `Pushover` exist as stubs with empty bodies. `Pushover` is registered
-as a singleton (see [section 5](#5-composition-and-dependency-injection)) but is not
-called by any production code.
+`Notification` ([Application/Notification](../Application/Notification/Notification.cs))
+and `Pushover` ([Adapters/Notifications](../Adapters/Notifications/Pushover.cs)) exist
+as stubs with empty bodies, placed on the core and adapter side respectively in
+preparation for a notification port. `Pushover` is registered as a singleton (see
+[section 5](#5-composition-and-dependency-injection)) but is not called by any
+production code.
 
-#### Application version ([Support/Version.cs](../Support/Version.cs))
+#### Application version ([Application/Version.cs](../Application/Version.cs))
 
 `AppVersion.Get()` reads the assembly's `AssemblyInformationalVersionAttribute` and
 creates the `VersionInfo` record. `Version` is the part before `+` build metadata;
@@ -469,63 +582,79 @@ a singleton and returned by `GET /api/version`.
 
 ## 5. Composition and dependency injection
 
-All wiring is in [Program.cs](../Program.cs). Every application component is a
-singleton; `RepoDbContext` is created per operation via a factory (see below).
+All wiring is in [Program.cs](../Program.cs), which is the only place where the core and
+the adapters meet. Every application component is a singleton; `RepoDbContext` is
+created per operation via a factory (see below).
 
 | Registration | Lifetime | Notes |
 |--------------|----------|-------|
 | `Configure<WaterLevelSource>` / `<PushoverSettings>` / `<SchedulerSettings>` / `<StorageSettings>` | options | Bound from the sections of the same name in `appsettings.json` |
-| `WaterLevel`, `WaterParser`, `WebReader`, `Pushover` | singleton | |
-| `LakeLevelModel` | singleton | Registered as the concrete type; `MonitoringService` depends on it directly, while `LakeLevelAPI` receives it as `ILakeLevelModel` |
-| `AddDbContextFactory<RepoDbContext>` | factory (per-operation contexts) | Provider chosen at registration time: EF Core **InMemory** if `StorageSettings.UseTestingBackEnd` is `true`, otherwise **PostgreSQL** via `Npgsql`, using `ConnectionStrings:Postgres` |
-| `MeasurementStorage` | singleton | Depends on `IDbContextFactory<RepoDbContext>`, not on `RepoDbContext` directly |
+| `VersionInfo` | singleton | Created at startup by `AppVersion.Get()` from assembly metadata |
+| `LakeLevelModel` | singleton | Registered as the concrete type; `LakeLevelService` depends on it directly |
+| `ILakeLevelModel` | singleton | Factory returning the same `LakeLevelModel` instance, so the API reads what the service writes |
+| `IScheduler` → `Scheduler` | singleton | `LakeLevelService` depends on the interface |
+| `TimeProvider.System` | singleton | |
+| `ISchedulerSettings` → `SchedulerSettingsAdapter` | singleton | Port → adapter; reads `SchedulerSettings` |
+| `IMeasurementReader` → `WaterLevelAdapter` | singleton | Port → adapter |
+| `IMeasurementStorage` → `MeasurementStoreAdapter` | singleton | Port → adapter |
+| `WaterParser`, `WebReader`, `Pushover` | singleton | Adapter internals / placeholder |
 | `HttpClient` | singleton | One shared client |
 | `IHttpClient` → `HttpClientAdapter` | singleton | |
-| `IScheduler` → `Scheduler` | singleton | `MonitoringService` depends on the interface |
-| `TimeProvider.System` | singleton | |
-| `VersionInfo` | singleton | Created at startup by `AppVersion.Get()` from assembly metadata |
-| `MonitoringService` | hosted service | Started by the host |
+| `AddLakeLevelStorage(configuration)` | – | Extension in `Adapters/Storage`; registers the items below |
+| ↳ `AddDbContextFactory<RepoDbContext>` | factory (per-operation contexts) | Provider chosen at registration time: EF Core **InMemory** if `StorageSettings.UseTestingBackEnd` is `true`, otherwise **PostgreSQL** via `Npgsql`, using `ConnectionStrings:Postgres` |
+| ↳ `MeasurementStorage` | singleton | Depends on `IDbContextFactory<RepoDbContext>`, not on `RepoDbContext` directly |
+| ↳ `DbInitialize` | hosted service | Applies EF Core migrations in `StartingAsync` |
+| `LakeLevelService` | hosted service | Started by the host |
 
 After `builder.Build()`, the endpoints are mapped by creating `LakeLevelAPI`, passing
-the `LakeLevelModel` instance as `ILakeLevelModel` and the `MeasurementStorage`
-singleton. The `/api/version` handler resolves `VersionInfo` from DI.
-`app.RunAsync()` then starts Kestrel and the hosted service.
+the `ILakeLevelModel` and the `MeasurementStorage` singleton. The `/api/version` handler
+resolves `VersionInfo` from DI. `app.RunAsync()` then starts Kestrel and the hosted
+services (`DbInitialize` first, then `LakeLevelService`).
 
 ```mermaid
 flowchart TB
     App["WebApplication"]
     Kestrel["Kestrel (port 8080)"]
-    Mon["MonitoringService"]
+    DBI["DbInitialize"]
+    Svc["LakeLevelService"]
     Sch["IScheduler / Scheduler"]
+    SSet["ISchedulerSettings / SchedulerSettingsAdapter"]
+    Rd["IMeasurementReader / WaterLevelAdapter"]
     WR["WebReader"]
     HA["HttpClientAdapter"]
     HC["HttpClient"]
     WP["WaterParser"]
-    WL["WaterLevel"]
     LLM["LakeLevelModel"]
+    ILLM["ILakeLevelModel"]
     VI["VersionInfo"]
+    St["IMeasurementStorage / MeasurementStoreAdapter"]
     MS["MeasurementStorage"]
     DBF["IDbContextFactory~RepoDbContext~"]
     Api["LakeLevelAPI"]
     TP["TimeProvider.System"]
 
     App --- Kestrel
-    App -->|"hosted service"| Mon
-    App -->|"endpoint /api/lakelevel"| Api
+    App -->|"hosted service (first)"| DBI
+    App -->|"hosted service"| Svc
+    App -->|"endpoints"| Api
     App -->|"version singleton"| VI
-    Mon --> Sch
-    Mon --> WR
-    Mon --> WP
-    Mon --> WL
-    Mon --> LLM
-    Mon --> MS
-    MS --> DBF
-    Api --> LLM
-    Api --> MS
-    Api --> VI
+    DBI --> DBF
+    Svc --> Sch
+    Svc --> Rd
+    Svc --> LLM
+    Svc --> St
+    ILLM -.->|"same instance"| LLM
+    Sch --> SSet
     Sch --> TP
+    Rd --> WR
+    Rd --> WP
     WR --> HA
     HA --> HC
+    St --> MS
+    MS --> DBF
+    Api --> ILLM
+    Api --> MS
+    Api --> VI
 ```
 
 ---
@@ -540,16 +669,18 @@ sequenceDiagram
     participant B as WebApplicationBuilder
     participant A as WebApplication
     participant API as LakeLevelAPI
-    participant M as MonitoringService
+    participant I as DbInitialize
+    participant M as LakeLevelService
 
     P->>B: CreateBuilder(args)
     P->>B: Configure options (appsettings.json sections)
-    P->>B: Register services, VersionInfo, DbContextFactory, and MonitoringService
+    P->>B: Register core, port adapters, storage, VersionInfo and LakeLevelService
     P->>B: Build()
     B-->>P: app
-    P->>API: new LakeLevelAPI(app, LakeLevelModel, MeasurementStorage)
+    P->>API: new LakeLevelAPI(app, ILakeLevelModel, MeasurementStorage)
     API->>A: Map the three API routes
     P->>A: RunAsync()
+    A->>I: StartingAsync() – apply EF Core migrations (relational providers only)
     A->>M: StartAsync() / ExecuteAsync()
     Note right of A: Kestrel starts listening (Kestrel:Endpoints:Http:Url)
 ```
@@ -558,35 +689,39 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant M as MonitoringService
-    participant S as Scheduler
+    participant M as LakeLevelService
+    participant S as IScheduler
+    participant R as IMeasurementReader (WaterLevelAdapter)
     participant W as WebReader
     participant H as HND page
     participant P as WaterParser
-    participant L as WaterLevel
     participant D as LakeLevelModel
-    participant R as MeasurementStorage
+    participant ST as IMeasurementStorage (MeasurementStoreAdapter)
+    participant DB as MeasurementStorage
 
     loop until stoppingToken is cancelled
         M->>S: CheckTrigger()
         opt trigger due
-            M->>W: Get()
+            M->>R: GetMeasurementAsync()
+            R->>W: Get()
             W->>H: HTTP GET (Url)
             H-->>W: HTML page
-            W-->>M: page
-            M->>P: Parse(page, out level_nn)
+            W-->>R: page
+            R->>P: Parse(page, out level_nn)
             alt parse succeeded
-                M->>L: GetLevel(level_nn)
-                L-->>M: level (relative, 0.1 m)
-                M->>D: Update(level, DateTimeOffset.Now)
+                R-->>M: (READING_OK, level − BaseLevel_NN, 0.1 m)
+                M->>D: Update(level, DateTimeOffset.UtcNow)
                 M->>D: Measurement (snapshot)
                 D-->>M: measurement
-                M->>R: StoreMeasurementAsync(measurement, waterlevel.BaseLevel)
-                R->>R: CreateDbContextAsync, Add, SaveChangesAsync
+                M->>ST: StoreMeasurementAsync(measurement)
+                ST->>DB: StoreMeasurementAsync(measurement, BaseLevel_NN)
+                DB->>DB: CreateDbContextAsync, Add, SaveChangesAsync
+                M->>M: log "The waterlevel is {Level}"
             else parse failed
-                Note over M: model not updated, nothing persisted, level logged as 0
+                R->>R: log warning "Parsing of value failed"
+                R-->>M: (READING_ERROR, null)
+                Note over M: model not updated, nothing persisted
             end
-            M->>M: log "The waterlevel is {Level}"
         end
         M->>S: WaitAsync()
         Note right of S: Task.Delay(SchedulerResolution_s) via TimeProvider
@@ -645,14 +780,14 @@ Example response (property names use the ASP.NET Core minimal-API default, camel
 ```json
 {
   "level": 25.7,
-  "time": "2026-12-08T12:00:03.1234567+01:00"
+  "time": "2026-12-08T11:00:03.1234567+00:00"
 }
 ```
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `level` | number | Level relative to `BaseLevel_NN`, in metres, rounded to 0.1 |
-| `time` | string (ISO 8601 with offset) | When the reading was recorded by the service (`DateTimeOffset.Now`) |
+| `time` | string (ISO 8601 with offset) | When the reading was recorded by the service (`DateTimeOffset.UtcNow`, i.e. offset `+00:00`) |
 
 The route prefix `/api/` is added by the private helper `LakeLevelAPI.Uri`.
 
@@ -682,7 +817,7 @@ informational version.
 
 Configuration is read from `appsettings.json` (and the usual ASP.NET Core sources such
 as environment variables). `appsettings.json` is git-ignored because it may contain
-secrets; [appsettings-example.json](../appsettings-example.json) is the template.
+secrets; [appsettings-example.json](appsettings-example.json) is the template.
 
 | Section | Key | Type | Meaning |
 |---------|-----|------|---------|
@@ -696,19 +831,23 @@ secrets; [appsettings-example.json](../appsettings-example.json) is the template
 | `ConnectionStrings` | `Postgres` | string | Npgsql connection string, used only when `UseTestingBackEnd` is `false` |
 | `Kestrel` | `Endpoints:Http:Url` | string | Listen address (sample: `http://0.0.0.0:8080`) |
 
-The settings classes use `required` members, so a missing key is a binding error.
+The settings classes ([Adapters/Settings/SettingsMapper.cs](../Adapters/Settings/SettingsMapper.cs))
+belong to the adapter side. The core never sees them: the scheduler values reach
+`Scheduler` through the `ISchedulerSettings` port (`SchedulerSettingsAdapter`), and
+`BaseLevel_NN` is used by the adapters only. The classes use `required` members, so a missing key is a binding error.
 `StorageSettings` is the exception – its `UseTestingBackEnd` property has a plain
-default (`false`) rather than `required`, and `Program.cs` reads the bound section
-directly (`Configuration.GetSection("StorageSettings").Get<StorageSettings>()`) to
+default (`false`) rather than `required`, and `AddLakeLevelStorage` reads the bound section
+directly (`configuration.GetSection("StorageSettings").Get<StorageSettings>()`) to
 choose the EF Core provider before the DI container exists; a missing section throws
 `InvalidOperationException` explicitly at that point rather than failing silently.
 
 > With `AlwaysTrigger = true` and the 5 s sample resolution the HND page is fetched every
 > five seconds. Use it only for local testing.
 
-> `dotnet-ef` is available as a local tool (see `.config/dotnet-tools.json`) for managing
-> EF Core migrations against `RepoDbContext`, once the project adopts migrations (see
-> [gap G11](#12-known-gaps-and-open-points)).
+> The PostgreSQL schema is managed with EF Core migrations, applied automatically at
+> start-up by `DbInitialize`. `dotnet-ef` is available as a local tool (see
+> `.config/dotnet-tools.json`); see the repository [README](../../../README.md) for the
+> workflow.
 
 ---
 
@@ -719,18 +858,20 @@ request threads (readers). The only shared mutable object is the reference insid
 `LakeLevelModel`, accessed through `Volatile.Read/Write`; the stored record is
 immutable. `MeasurementStorage` creates a fresh `RepoDbContext` per call via
 `IDbContextFactory`, so it has no shared mutable state of its own even though it is
-registered as a singleton. The monitoring loop uses it to write readings, while
-`GET /api/last-values` uses it to query history; each operation gets its own context.
-The other acquisition and scheduling components are used only by the monitoring loop.
+registered as a singleton. `LakeLevelService` uses it (through `IMeasurementStorage`) to
+write readings, while `GET /api/last-values` uses it to query history; each operation
+gets its own context. The acquisition and scheduling components are used only by the
+monitoring loop.
 
 **Error handling (current behaviour).**
 
 | Situation | Behaviour |
 |-----------|-----------|
-| Page does not match / is larger than 20 000 characters | `Parse` returns `false`; no update, nothing persisted; level logged as `0` |
+| Page does not match / is larger than 20 000 characters | `Parse` returns `false`; `WaterLevelAdapter` logs a warning and returns `READING_ERROR`; no update, nothing persisted |
 | Number cannot be converted | same as above |
 | HTTP failure, timeout, DNS error | `HttpRequestException` propagates out of `ExecuteAsync`; the default `BackgroundService` behaviour is to log it and **stop the host** |
 | Database unreachable / `SaveChangesAsync` failure | Exception propagates out of `ExecuteAsync` the same way as an HTTP failure – it is **not** caught separately, so a storage outage also stops the host (see [gap G12](#12-known-gaps-and-open-points)) |
+| Database unreachable or migration failure at start-up | `DbInitialize.StartingAsync` throws; the host does not start |
 | Invalid `ReadingAt` | `Scheduler` construction throws → start-up failure |
 | Missing required setting | options binding error at first use |
 
@@ -754,15 +895,25 @@ the production project exposes its internals to the test assembly
 | `HttpMessageHandlerMock` | Testing `HttpClientAdapter` with a real `HttpClient` |
 | `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`) | Deterministic `Scheduler` unit tests (trigger edge and wait) |
 | `Mock<IScheduler>` (Moq) | Controlling the monitoring loop's trigger and cancelling its wait in the integration test |
-| `LoggerMock<T>` | Asserting log output, signalling when `MonitoringService` has logged |
+| `LoggerMock<T>` | Asserting log output, signalling when `LakeLevelService` has logged |
 | `Mock<ILakeLevelModel>` (Moq) | Controlling the API data source |
 | `PooledDbContextFactory<RepoDbContext>` over the EF Core **InMemory** provider, with a fresh `Guid`-named database per test | Giving `MeasurementStorage` a real, isolated `IDbContextFactory<RepoDbContext>` without a Postgres dependency |
 | `TestWebServer` (`TestHost`, in-memory server) | Exercising the measurement, recent-values, and version endpoints without a socket |
 
-Covered areas: `WaterLevel`, `WaterParser` (valid/invalid/too large pages), `WebReader`,
+The ports make the core testable in isolation: `LakeLevelService` and `Scheduler` can be
+exercised with fakes of `IMeasurementReader`, `IMeasurementStorage` and
+`ISchedulerSettings`, while the adapters are tested against their external seams
+(`IHttpClient`, the InMemory EF Core provider).
+
+> Status: the test project has not been fully adapted to the hexagonal structure yet –
+> it still constructs the former `WaterLevel` class and passes `IOptions<SchedulerSettings>`
+> to `Scheduler` (see [gap G14](#12-known-gaps-and-open-points)). The description below
+> reflects the intended coverage.
+
+Covered areas: `WaterLevelAdapter` (formerly `WaterLevel`), `WaterParser` (valid/invalid/too large pages), `WebReader`,
 `HttpClientAdapter`, `Scheduler` (trigger edge and wait), the REST API (including
 `/api/version` and 200/404 latest-measurement responses) and an integration test of
-`MonitoringService`. The integration test uses a `FakeTimeProvider` with
+`LakeLevelService`. The integration test uses a `FakeTimeProvider` with
 `AlwaysTrigger = true`, a mocked `IScheduler` whose `CheckTrigger()` delegates to the
 real scheduler and whose `WaitAsync()` cancels the service after its first loop, a
 mocked HTTP source, a real
@@ -785,16 +936,17 @@ flowchart LR
         MSched["Mock<IScheduler>"]
         TestSched["Scheduler (trigger logic)"]
         CTS["CancellationTokenSource"]
-        LM["LoggerMock for MonitoringService"]
+        LM["LoggerMock for LakeLevelService"]
         HM["HttpMock"]
         EFM["EF Core InMemory DbContextFactory"]
     end
     subgraph Production["Production code"]
-        M["MonitoringService"]
+        M["LakeLevelService"]
         ISched["IScheduler"]
+        R["IMeasurementReader / WaterLevelAdapter"]
         W["WebReader"]
         P["WaterParser"]
-        L["WaterLevel"]
+        SA["IMeasurementStorage / MeasurementStoreAdapter"]
         ST["MeasurementStorage"]
     end
 
@@ -806,11 +958,12 @@ flowchart LR
     MSched -->|"WaitAsync() cancels"| CTS
     CTS -->|"stoppingToken"| M
     TestSched --> TP
-    M --> W
+    M --> R
+    R --> W
     W --> HM
-    M --> P
-    M --> L
-    M --> ST
+    R --> P
+    M --> SA
+    SA --> ST
     ST --> EFM
     M -->|"log signals the test"| LM
 ```
@@ -828,7 +981,8 @@ flowchart LR
   (see the repository [README](../../../README.md)).
 * `.config/dotnet-tools.json` also restores `dotnet-ef` as a local tool, for managing
   EF Core migrations against `RepoDbContext` (`dotnet ef migrations add ...`,
-  `dotnet ef database update`) once the project adopts migrations.
+  `dotnet ef database update`). Migrations are applied automatically at start-up by
+  `DbInitialize`.
 
 ---
 
@@ -838,11 +992,11 @@ flowchart LR
 |---|---------|---------------------|
 | G2 | Notifications (`Notification`, `Pushover`) are stubs. | Requirement R9 is not met yet. Storage (R8) is now implemented (see [section 4.2](#42-component-responsibilities)); only notifications remain unimplemented. |
 | G3 | Network errors end the host (exception escapes `ExecuteAsync`). | A transient outage kills the service. Catch `HttpRequestException`, log it and continue (optionally notify). |
-| G4 | A failed parse logs `The waterlevel is 0` and never reports the failure as a warning/error. | Misleading log; log the failure explicitly. |
-| G6 | The measurement timestamp uses `DateTimeOffset.Now`, not the injected `TimeProvider`. | Not testable with fake time; use `TimeProvider.GetLocalNow()`. Also affects the timestamp stored via `MeasurementStorage.StoreMeasurementAsync`. |
+| G6 | The measurement timestamp uses `DateTimeOffset.UtcNow`, not the injected `TimeProvider`. | Not testable with fake time; use `TimeProvider.GetUtcNow()`. Also affects the timestamp stored via `IMeasurementStorage`. |
 | G7 | If started after the daily trigger time, no reading happens until the next day; the API answers `404` meanwhile. | Consider an initial reading at start-up. |
-| G8 | `IScheduler` and `Scheduler` are declared in the global namespace, and `WaterParser` writes to `Console` instead of the logger. | Style/consistency. |
+| G8 | `IScheduler` and `Scheduler` (in `Application/`) are still declared in the global namespace; `Notification` and `Pushover` still use the legacy `LakeLevel.Support` namespace; `WaterParser` writes to `Console` instead of the logger. | Style/consistency: move into `LakeLevel.Application` / `LakeLevel.Adapters.Notifications`. |
 | G9 | `HttpClient` is registered as a plain singleton without a timeout configuration (default 100 s). | Consider `IHttpClientFactory` or an explicit timeout. |
 | G10 | `LakeLevelModel`/the REST API are not re-hydrated from the database at start-up, even though `MeasurementStorage` already holds history. | After a restart, `GET /api/lakelevel` answers `404` until the next successful reading although prior readings exist in storage. Consider loading the latest persisted `MeasurementEntity` into `LakeLevelModel` during start-up. |
-| G11 | No EF Core migrations exist yet for `RepoDbContext`/`MeasurementEntity`; the PostgreSQL schema is not created or versioned anywhere (`Database.Migrate()`/`EnsureCreated()` are not called). | Add an initial migration (`dotnet ef migrations add Initial`) and apply it at start-up (or as a separate deploy step) before the first `StoreMeasurementAsync` call against PostgreSQL. The EF Core InMemory provider used for `StorageSettings.UseTestingBackEnd = true` does not need or support migrations. |
 | G12 | A `SaveChangesAsync` failure in `MeasurementStorage` propagates out of `ExecuteAsync` the same way as an `HttpRequestException` and stops the host (see G3). | A transient database outage kills the whole service, not just persistence. Consider catching storage exceptions separately so a reading still updates `LakeLevelModel`/the API even if the write to the database fails. |
+| G13 | `LakeLevelAPI` depends on the concrete `MeasurementStorage` for `/api/last-values`, and `LakeLevelService` depends on the concrete `LakeLevelModel` rather than `ILakeLevelModel`. | Breaks the strict port boundary. Add a query port (e.g. `IMeasurementQuery`) implemented by the storage adapter, and let the service use `ILakeLevelModel`. |
+| G14 | The test project still references the pre-refactoring types and namespaces (`WaterLevel`, `LakeLevel.Model`, `LakeLevel.Storage`, `IOptions<SchedulerSettings>` for `Scheduler`). | Adapt the tests to the new namespaces and ports (see [section 10](#10-testing)). |

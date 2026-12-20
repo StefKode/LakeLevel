@@ -1,5 +1,5 @@
 
-namespace LakeLevel.Application.Aquisition;
+namespace LakeLevel.Application.Acquisition;
 
 enum MeaurementReaderResult
 {

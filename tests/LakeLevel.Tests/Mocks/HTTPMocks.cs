@@ -1,4 +1,4 @@
-using LakeLevel.Aquisition;
+using LakeLevel.Acquisition;
 
 /// <summary>
 /// Provides HTTP client and message-handler doubles for acquisition tests.

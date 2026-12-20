@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 /// <summary>
 /// Parses a water-level elevation from the source page's localized text.
 /// </summary>
-namespace LakeLevel.Adapters.Aquisition;
+namespace LakeLevel.Adapters.Acquisition;
 
 /// <summary>Extracts a water-level elevation from a source page.</summary>
 class WaterParser

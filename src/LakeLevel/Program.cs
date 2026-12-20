@@ -1,8 +1,8 @@
 ﻿using LakeLevel.Application;
-using LakeLevel.Application.Aquisition;
+using LakeLevel.Application.Acquisition;
 using LakeLevel.Application.Settings;
 using LakeLevel.Application.Storage;
-using LakeLevel.Adapters.Aquisition;
+using LakeLevel.Adapters.Acquisition;
 using LakeLevel.Adapters.API;
 using LakeLevel.Adapters.Settings;
 using LakeLevel.Adapters.Storage;

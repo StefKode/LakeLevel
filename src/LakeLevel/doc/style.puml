@@ -35,3 +35,9 @@ skinparam database {
     BorderColor #64748B
     FontColor #334155
 }
+
+skinparam cloud {
+    BackgroundColor #F1F5F9
+    BorderColor #94A3B8
+    FontColor #334155
+}

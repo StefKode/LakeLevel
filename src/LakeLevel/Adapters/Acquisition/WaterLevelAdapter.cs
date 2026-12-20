@@ -1,13 +1,13 @@
 using Microsoft.Extensions.Options;
 
 using LakeLevel.Adapters.Settings;
-using LakeLevel.Adapters.Aquisition;
-using LakeLevel.Application.Aquisition;
+using LakeLevel.Adapters.Acquisition;
+using LakeLevel.Application.Acquisition;
 
 /// <summary>
 /// Orchestrates reading of the water level from the web page
 /// </summary>
-namespace LakeLevel.Adapters.Aquisition;
+namespace LakeLevel.Adapters.Acquisition;
 
 /// <summary>Converts measured elevation to a level relative to the configured base.</summary>
 class WaterLevelAdapter(ILogger<WaterLevelAdapter> logger, 

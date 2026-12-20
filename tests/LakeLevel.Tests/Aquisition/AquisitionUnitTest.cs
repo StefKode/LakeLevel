@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Options;
 
-using LakeLevel.Aquisition;
+using LakeLevel.Acquisition;
 using LakeLevel.Support;
 
 using LakeLevel.Tests.Mocks;
@@ -8,11 +8,11 @@ using LakeLevel.Tests.Mocks;
 /// <summary>
 /// Tests water-level conversion, source-page parsing, and HTTP reading components.
 /// </summary>
-namespace LakeLevel.Tests.Aquisition;
+namespace LakeLevel.Tests.Acquisition;
 
 /// <summary>Tests water-level acquisition.</summary>
 [Trait("Env", "Actions")]
-public class AquisitionUnitTests
+public class AcquisitionUnitTests
 {
      /// <summary>Checks conversion relative to the configured base level.</summary>
      [Fact(DisplayName = "WaterLevel Source")]

@@ -6,7 +6,7 @@
 
 ## Architecture
 
-
+![Architecture](src/LakeLevel/doc/images/architecture.png)
 
 ## Software Design
 
