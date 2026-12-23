@@ -58,7 +58,7 @@ await using var app = builder.Build();
 var api = new LakeLevelAPI(
     app, 
     app.Services.GetRequiredService<ILakeLevelModel>(),
-    app.Services.GetRequiredService<MeasurementStorage>());
+    app.Services.GetRequiredService<IMeasurementStorage>());
 
 await app.RunAsync();
 

@@ -1,5 +1,5 @@
 using LakeLevel.Application;
-using LakeLevel.Adapters.Storage;
+using LakeLevel.Application.Storage;
 
 /// <summary>
 /// Maps the lake-level, recent-measurements, and version HTTP endpoints.
@@ -10,7 +10,7 @@ namespace LakeLevel.Adapters.API;
 class LakeLevelAPI
 {
     /// <summary>Maps the endpoint to the supplied service.</summary>
-    public LakeLevelAPI(WebApplication app, ILakeLevelModel model, MeasurementStorage store)
+    public LakeLevelAPI(WebApplication app, ILakeLevelModel model, IMeasurementStorage store)
     {
         app.MapGet(Uri("lakelevel"), () => 
         {
@@ -21,7 +21,7 @@ class LakeLevelAPI
 
         app.MapGet(Uri("last-values"), (CancellationToken cancelToken) => 
         {
-            return store.GetLastMeasurements(TimeSpan.FromHours(24), cancelToken);
+            return store.GetLastMeasurementsAsync(TimeSpan.FromHours(24), cancelToken);
         });
 
         // VersionInfo provided by DI
