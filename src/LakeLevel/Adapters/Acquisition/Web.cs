@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 
-using LakeLevel.Adapters.Settings;
 
 /// <summary>
 /// Fetches the configured source page through an HTTP client abstraction.

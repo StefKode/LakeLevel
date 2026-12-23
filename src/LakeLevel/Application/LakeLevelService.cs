@@ -1,4 +1,3 @@
-using LakeLevel.Application.Settings;
 using LakeLevel.Application.Storage;
 using LakeLevel.Application.Acquisition;
 
@@ -61,9 +60,9 @@ class LakeLevelService(ILogger<LakeLevelService> logger,
     }
 }
 
-class WaterLevelConversion(IWaterLevelSourceSettings settings)
+class WaterLevelConversion(WaterLevelSourceConfig config)
 {
-    public float BaseLevel_NN {get;} = settings.GetBaseLevelNN();
+    public float BaseLevel_NN {get;} = config.BaseLevelNN;
 
     public float GetRelativeLevel(float absLevel)
     {

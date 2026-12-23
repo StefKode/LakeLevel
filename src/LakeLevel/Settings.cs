@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 /// <summary>
 /// Defines configuration models for notifications, water-level acquisition, scheduling, and storage.
 /// </summary>
-namespace LakeLevel.Adapters.Settings;
 
 /// <summary>Configuration for Pushover notifications.</summary>
 [ExcludeFromCodeCoverage]

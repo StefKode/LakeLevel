@@ -1,12 +1,13 @@
-﻿using LakeLevel.Application;
+﻿using Microsoft.Extensions.Options;
+
+using LakeLevel.Application;
 using LakeLevel.Application.Acquisition;
-using LakeLevel.Application.Settings;
 using LakeLevel.Application.Storage;
 using LakeLevel.Adapters.Acquisition;
 using LakeLevel.Adapters.API;
-using LakeLevel.Adapters.Settings;
 using LakeLevel.Adapters.Storage;
 using LakeLevel.Support;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,11 +16,29 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<WaterLevelSource>(
     builder.Configuration.GetSection("WaterLevelSource"));
 
+// expose the config to the core without adding a dependency to IOptions
+builder.Services.AddSingleton(static sp =>
+{
+    var s = sp.GetRequiredService<IOptions<WaterLevelSource>>().Value;
+    return new WaterLevelSourceConfig(s.BaseLevel_NN);
+});
+
 builder.Services.Configure<PushoverSettings>(
     builder.Configuration.GetSection("PushoverSettings"));
 
 builder.Services.Configure<SchedulerSettings>(
     builder.Configuration.GetSection("SchedulerSettings"));
+
+// expose the config to the core without adding a dependency to IOptions
+builder.Services.AddSingleton(static sp =>
+{
+    var s = sp.GetRequiredService<IOptions<SchedulerSettings>>().Value;
+    return new SchedulerConfig(
+                    ReadingAt: s.ReadingAt,
+                    SchedulerResolution_s: s.SchedulerResolution_s,
+                    AlwaysTrigger: s.AlwaysTrigger
+    );
+});
 
 builder.Services.Configure<StorageSettings>(
     builder.Configuration.GetSection("StorageSettings"));
@@ -33,8 +52,6 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<WaterLevelConversion>();
 
 // Adapters implementing application ports
-builder.Services.AddSingleton<ISchedulerSettings, SchedulerSettingsAdapter>();
-builder.Services.AddSingleton<IWaterLevelSourceSettings, WaterLevelSourceSettingsAdapter>();
 builder.Services.AddSingleton<IMeasurementReader, WaterLevelAdapter>();
 builder.Services.AddSingleton<IMeasurementStorage, MeasurementStoreAdapter>();
 

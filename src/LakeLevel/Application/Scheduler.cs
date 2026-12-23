@@ -1,6 +1,5 @@
-using Microsoft.Extensions.Options;
 
-using LakeLevel.Application.Settings;
+namespace LakeLevel.Application;
 
 /// <summary>
 /// Defines the contract for checking scheduled triggers and waiting between polls.
@@ -12,12 +11,12 @@ public interface IScheduler
 }
 
 /// <summary>Checks the configured reading time and controls polling delays.</summary>
-class Scheduler(ISchedulerSettings settings,
+class Scheduler(SchedulerConfig config,
                 TimeProvider timeProviderRef): IScheduler
 {
-    private readonly TimeOnly TriggerT = TimeOnly.ParseExact(settings.GetReadingAt(), "HH:mm:ss");
-    private readonly int PollingInterval_s = settings.GetSchedulerResolution_s();
-    private readonly bool AlwaysTrigger = settings.GetAlwaysTrigger();
+    private readonly TimeOnly TriggerT = TimeOnly.ParseExact(config.ReadingAt, "HH:mm:ss");
+    private readonly int PollingInterval_s = config.SchedulerResolution_s;
+    private readonly bool AlwaysTrigger = config.AlwaysTrigger;
     private readonly TimeProvider timeProvider = timeProviderRef;
     private DateTime LastDT = timeProviderRef.GetLocalNow().DateTime;
 
