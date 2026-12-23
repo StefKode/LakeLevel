@@ -26,9 +26,8 @@ builder.Services.Configure<StorageSettings>(
 
 // Application core
 builder.Services.AddSingleton(AppVersion.Get());
-builder.Services.AddSingleton<LakeLevelModel>();
 // expose the same model instance through its interface (used by the API)
-builder.Services.AddSingleton<ILakeLevelModel>(sp => sp.GetRequiredService<LakeLevelModel>());
+builder.Services.AddSingleton<ILakeLevelModel, LakeLevelModel>();
 builder.Services.AddSingleton<IScheduler, Scheduler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<WaterLevelConversion>();

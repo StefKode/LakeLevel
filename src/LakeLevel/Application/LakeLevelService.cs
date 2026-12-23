@@ -11,12 +11,12 @@ namespace LakeLevel.Application;
 class LakeLevelService(ILogger<LakeLevelService> logger,
                        IMeasurementReader reader,
                        IScheduler scheduler,
-                       LakeLevelModel LLmodel,
+                       ILakeLevelModel LLmodel,
                        WaterLevelConversion converter,
                        IMeasurementStorage storage) : BackgroundService
 {
     private readonly IScheduler Schedule = scheduler;
-    private readonly LakeLevelModel model = LLmodel;
+    private readonly ILakeLevelModel model = LLmodel;
     private readonly WaterLevelConversion Converter = converter;
 
     // Implementation
