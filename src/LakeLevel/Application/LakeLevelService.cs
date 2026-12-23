@@ -30,11 +30,11 @@ class LakeLevelService(ILogger<LakeLevelService> logger,
         {
             if (Schedule.CheckTrigger())
             {
-                var (status, absLevel) = await reader.GetMeasurementAsync();
+                var absLevel = await reader.GetMeasurementAsync(cancellationToken);
 
                 // the checking on level is technically redundant, but the convention of
                 // a positive status and a non-null value cannot be expressed so we add this check here
-                if (status == MeaurementReaderResult.READING_OK && absLevel is { } validAbsLevel)
+                if (absLevel is { } validAbsLevel)
                 {
                     model.Update(Level: Converter.GetRelativeLevel(validAbsLevel), 
                                  Time: DateTimeOffset.UtcNow);
@@ -51,6 +51,9 @@ class LakeLevelService(ILogger<LakeLevelService> logger,
                     {
                         logger.LogWarning("Water level could not be read from port");
                     }
+                } else
+                {
+                    logger.LogWarning("No measurement read");
                 }
             }
             await Schedule.WaitAsync(cancellationToken);

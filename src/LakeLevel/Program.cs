@@ -43,7 +43,6 @@ builder.Services.AddSingleton<IMeasurementStorage, MeasurementStoreAdapter>();
 builder.Services.AddSingleton<WaterParser>();
 builder.Services.AddSingleton<WebReader>();
 builder.Services.AddSingleton<HttpClient>();
-builder.Services.AddSingleton<IHttpClient, HttpClientAdapter>();
 builder.Services.AddSingleton<Pushover>();
 builder.Services.AddLakeLevelStorage(builder.Configuration);
 

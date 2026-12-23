@@ -14,16 +14,17 @@ class WaterLevelAdapter(ILogger<WaterLevelAdapter> logger,
     private readonly WaterParser Parser = parser;
     private readonly WebReader WebRead = webRead;
 
-    public async Task<(MeaurementReaderResult, float?)> GetMeasurementAsync()
+    public async Task<float?> GetMeasurementAsync(CancellationToken cancellationToken)
     {
-        string page = await WebRead.Get();
+        string page = await WebRead.Get(cancellationToken);
 
         if (Parser.Parse(page, out float level_nn))
         {
-            return (MeaurementReaderResult.READING_OK, level_nn);
+
+            return level_nn;
         }
         logger.LogWarning("Parsing of value failed");
-        return (MeaurementReaderResult.READING_ERROR, null);
+        return null;
     }
 }
 
