@@ -21,4 +21,8 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\LakeLevel.Application\LakeLevel.Application.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -11,7 +11,7 @@ public sealed record VersionInfo (
     string FullVersion
 );
 
-static class AppVersion
+public static class AppVersion
 {
     [ExcludeFromCodeCoverage]
     public static VersionInfo Get(Func<string?>? versionProvider = null)

@@ -11,7 +11,7 @@ public interface IScheduler
 }
 
 /// <summary>Checks the configured reading time and controls polling delays.</summary>
-class Scheduler(SchedulerConfig config,
+public class Scheduler(SchedulerConfig config,
                 TimeProvider timeProviderRef): IScheduler
 {
     private readonly TimeOnly TriggerT = TimeOnly.ParseExact(config.ReadingAt, "HH:mm:ss");

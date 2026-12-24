@@ -1,6 +1,6 @@
 namespace LakeLevel.Application.Storage;
 
-interface IMeasurementStorage
+public interface IMeasurementStorage
 {
     Task StoreMeasurementAsync(LakeLevelMeasurement measurement,
                                float BaseLevel_NN,

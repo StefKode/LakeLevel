@@ -1,5 +1,7 @@
 using LakeLevel.Application.Storage;
 using LakeLevel.Application.Acquisition;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Runs the scheduled acquisition, conversion, publication, and storage of water-level readings.
@@ -7,7 +9,7 @@ using LakeLevel.Application.Acquisition;
 namespace LakeLevel.Application;
 
 /// <summary>Periodically reads and publishes water-level measurements.</summary>
-class LakeLevelService(ILogger<LakeLevelService> logger,
+public class LakeLevelService(ILogger<LakeLevelService> logger,
                        IMeasurementReader reader,
                        IScheduler scheduler,
                        ILakeLevelModel LLmodel,
@@ -60,7 +62,7 @@ class LakeLevelService(ILogger<LakeLevelService> logger,
     }
 }
 
-class WaterLevelConversion(WaterLevelSourceConfig config)
+public class WaterLevelConversion(WaterLevelSourceConfig config)
 {
     public float BaseLevel_NN {get;} = config.BaseLevelNN;
 

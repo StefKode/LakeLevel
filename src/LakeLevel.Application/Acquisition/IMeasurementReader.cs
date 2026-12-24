@@ -1,7 +1,7 @@
 
 namespace LakeLevel.Application.Acquisition;
 
-interface IMeasurementReader
+public interface IMeasurementReader
 {
     Task<float?> GetMeasurementAsync(CancellationToken cancellationToken);
 }

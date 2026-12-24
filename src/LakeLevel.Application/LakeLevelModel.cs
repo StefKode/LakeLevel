@@ -19,7 +19,7 @@ public interface ILakeLevelModel
 } 
 
 /// <summary>Holds the latest water-level measurement.</summary>
-class LakeLevelModel : ILakeLevelModel
+public class LakeLevelModel : ILakeLevelModel
 {
     private LakeLevelMeasurement? measurement;
 

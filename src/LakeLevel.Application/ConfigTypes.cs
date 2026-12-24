@@ -2,13 +2,13 @@
 namespace LakeLevel.Application;
 
 /// <summary>Configuration for reading times and polling.</summary>
-record SchedulerConfig (
+public record SchedulerConfig (
     string ReadingAt,
     int SchedulerResolution_s,
     bool AlwaysTrigger
 );
 
 
-record WaterLevelSourceConfig (
+public record WaterLevelSourceConfig (
     float BaseLevelNN
 );
