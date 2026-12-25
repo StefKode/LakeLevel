@@ -3,5 +3,5 @@
   <Folder Name="/src/">
     <Project Path="LakeLevel/Core/LakeLevel.Core.csproj" />
   </Folder>
-  <Project Path="Tests/App/LakeLevel.Tests.csproj" />
+  <Project Path="Tests/App/LakeLevel.Tests.App.csproj" />
 </Solution>

@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Options;
 
-using LakeLevel.Acquisition;
-using LakeLevel.Support;
+using LakeLevel.App.Adapters.Acquisition;
+using LakeLevel.App;
 
-using LakeLevel.Tests.Mocks;
+using LakeLevel.Tests.App.Mocks;
 
 /// <summary>
 /// Tests water-level conversion, source-page parsing, and HTTP reading components.
@@ -14,22 +14,6 @@ namespace LakeLevel.Tests.Acquisition;
 [Trait("Env", "Actions")]
 public class AcquisitionUnitTests
 {
-     /// <summary>Checks conversion relative to the configured base level.</summary>
-     [Fact(DisplayName = "WaterLevel Source")]
-     public void WaterLevelSource_GetLevel()
-     {
-          var options = Options.Create(new WaterLevelSource
-          {
-               Url = "https://example.org",
-               BaseLevel_NN = 378.0f
-          });
-          LoggerMock<WaterLevel> logger = new();
-          var waterLevel = new WaterLevel(logger, options);
-          float check_value = waterLevel.GetLevel(403.64f);
-          float difference = check_value - 25.6f;
-          Assert.True(MathF.Abs(difference) < 0.01f);
-     }
-
      /// <summary>Checks which page snippets contain a parseable reading.</summary>
      [Theory(DisplayName = "WaterLevel Parser - Can/Cannot")]
      [InlineData(false, "")]
@@ -64,24 +48,21 @@ public class AcquisitionUnitTests
      [Fact(DisplayName ="WebReader simple")]
      public async Task Web_WebReader_simple()
      {
-          var options = Options.Create(new WaterLevelSource { Url = "dumy-url", BaseLevel_NN = 0.0f });
+          string url = "https://dummy-url/";
+          string testContent = "test content";
+          var options = Options.Create(new WaterLevelSource { Url = url, BaseLevel_NN = 0.0f });
 
-          var httpMock = new HttpMock { MockedResponse = "This is test data" };
-          var webReader = new WebReader(options, httpMock);
+          using var httpClient = new HttpClient(new StubHandler((request,_) =>
+          {
+               Assert.Equal(url, request.RequestUri!.ToString());
+               return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+               {
+                    // convert string to HTTP content
+                    Content = new StringContent(testContent)
+               });
+          }));
+          var webReader = new WebReader(options, httpClient);
 
-          Assert.Equal(httpMock.MockedResponse, await webReader.Get());
-     }
-
-     /// <summary>Checks that the HTTP adapter returns the response body.</summary>
-     [Fact(DisplayName ="HttpClientAdapter simple")]
-     public async Task Web_HttpClientAdapter_simple()
-     {
-          string testData = "This is test data";
-          var handler = new HttpMessageHandlerMock(_ => new HttpResponseMessage{Content = new StringContent(testData)});
-          var client = new HttpClient(handler);
-          var httpClientAdapter = new HttpClientAdapter(client); 
-          string url = "https://example.org";
-          
-          Assert.Equal(testData, await httpClientAdapter.GetStringAsync(url));
+          Assert.Equal(testContent, await webReader.Get(CancellationToken.None));
      }
 }

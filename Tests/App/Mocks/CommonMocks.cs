@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 /// <summary>
 /// Provides a test logger that captures entries and exposes a logging callback.
 /// </summary>
-namespace LakeLevel.Tests.Mocks;
+namespace LakeLevel.Tests.App.Mocks;
 
 /// <summary>Records formatted log messages for assertions.</summary>
 class LoggerMock<T> : ILogger<T>
@@ -33,4 +33,15 @@ class LoggerMock<T> : ILogger<T>
         entries.Add((logLevel, message));
         OnLog?.Invoke(message);
     }
+}
+
+class StubHandler(Func<HttpRequestMessage, 
+                        CancellationToken, 
+                        Task<HttpResponseMessage>> send)
+                  : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken) =>
+            send(request, cancellationToken);
 }

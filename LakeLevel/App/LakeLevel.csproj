@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="LakeLevel.Tests" />
+    <InternalsVisibleTo Include="LakeLevel.Tests.App" />
   </ItemGroup>
 
   <ItemGroup>
